@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crônicas do Tempo - Aventura Histórica</title>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5.0.0/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/uncial-antiqua@5.0.0/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/eb-garamond@5.0.0/index.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --parchment: #f4e8d0;
+    --parchment-dark: #d4c4a0;
+    --ink: #3a2817;
+    --ink-light: #5c4028;
+    --gold: #c9a961;
+    --gold-bright: #e8c878;
+    --blood: #8b2500;
+    --emerald: #2d5016;
+    --royal: #4a148c;
+  }
+  
+  body {
+    font-family: 'EB Garamond', 'Cormorant Garamond', serif;
+    background: #1a0f08;
+    min-height: 100vh;
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+  
+  /* Fundo com textura */
+  .bg-texture {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: 
+      radial-gradient(ellipse at center, rgba(201, 169, 97, 0.1), transparent 70%),
+      repeating-linear-gradient(45deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  .candle-glow {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255, 200, 100, 0.15), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    animation: flicker 4s ease-in-out infinite;
+  }
+  
+  @keyframes flicker {
+    0%, 100% { opacity: 0.8; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.05); }
+  }
+  
+  /* Telas */
+  .screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: opacity 0.8s, transform 0.8s;
+    padding: 1rem;
+    overflow-y: auto;
+  }
+  
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.98);
+  }
+  
+  /* Menu Principal */
+  .main-title {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 4rem;
+    color: var(--gold-bright);
+    text-align: center;
+    margin-bottom: 0.5rem;
+    text-shadow: 
+      0 0 20px rgba(201, 169, 97, 0.5),
+      2px 2px 4px rgba(0,0,0,0.8);
+    letter-spacing: 3px;
+    animation: titleGlow 3s ease-in-out infinite alternate;
+  }
+  
+  @keyframes titleGlow {
+    from { text-shadow: 0 0 20px rgba(201, 169, 97, 0.5), 2px 2px 4px rgba(0,0,0,0.8); }
+    to { text-shadow: 0 0 30px rgba(232, 200, 120, 0.8), 2px 2px 4px rgba(0,0,0,0.8); }
+  }
+  
+  .main-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    color: var(--parchment-dark);
+    font-style: italic;
+    text-align: center;
+    margin-bottom: 3rem;
+    max-width: 600px;
+  }
+  
+  .eras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1100px;
+  }
+  
+  .era-card {
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-dark));
+    border: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.4s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 
+      0 10px 30px rgba(0,0,0,0.5),
+      inset 0 0 40px rgba(139, 37, 0, 0.1);
+  }
+  
+  .era-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: 
+      repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(139, 37, 0, 0.03) 3px, rgba(139, 37, 0, 0.03) 4px);
+    pointer-events: none;
+  }
+  
+  .era-card:hover {
+    transform: translateY(-8px) rotate(-1deg);
+    border-color: var(--gold-bright);
+    box-shadow: 
+      0 20px 50px rgba(0,0,0,0.7),
+      0 0 30px rgba(201, 169, 97, 0.3),
+      inset 0 0 40px rgba(139, 37, 0, 0.1);
+  }
+  
+  .era-icon {
+    font-size: 4rem;
+    margin-bottom: 0.5rem;
+    display: block;
+    filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+  }
+  
+  .era-name {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 1.4rem;
+    color: var(--blood);
+    margin-bottom: 0.3rem;
+  }
+  
+  .era-period {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    color: var(--ink-light);
+    font-style: italic;
+    margin-bottom: 0.8rem;
+  }
+  
+  .era-desc {
+    font-size: 0.95rem;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  
+  /* HUD */
+  .hud {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 0.8rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 50;
+    background: linear-gradient(180deg, rgba(26, 15, 8, 0.95), transparent);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-dark));
+    padding: 0.4rem 0.9rem;
+    border-radius: 4px;
+    border: 2px solid var(--gold);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  
+  .hud-icon { font-size: 1.2rem; }
+  .hud-value { font-size: 1rem; }
+  
+  .hearts { display: flex; gap: 0.2rem; }
+  .heart { font-size: 1.2rem; transition: all 0.3s; }
+  .heart.lost { opacity: 0.2; filter: grayscale(1); transform: scale(0.8); }
+  
+  .wisdom-bar {
+    width: 100px;
+    height: 10px;
+    background: rgba(58, 40, 23, 0.3);
+    border-radius: 5px;
+    overflow: hidden;
+    border: 1px solid var(--gold);
+  }
+  
+  .wisdom-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+    transition: width 0.5s;
+    box-shadow: 0 0 10px var(--gold-bright);
+  }
+  
+  .hud-btn {
+    background: linear-gradient(135deg, var(--blood), #5c1a00);
+    border: 2px solid var(--gold);
+    color: var(--parchment);
+    padding: 0.4rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    transition: all 0.3s;
+  }
+  
+  .hud-btn:hover {
+    background: linear-gradient(135deg, #a83000, var(--blood));
+    transform: translateY(-2px);
+  }
+  
+  /* Área do Jogo - Pergaminho */
+  .game-area {
+    position: fixed;
+    top: 70px;
+    left: 0;
+    width: 100%;
+    height: calc(100% - 70px);
+    z-index: 5;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+  }
+  
+  .scroll {
+    background: linear-gradient(135deg, var(--parchment), #ecdcc0, var(--parchment-dark));
+    max-width: 800px;
+    width: 100%;
+    padding: 3rem 2.5rem;
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 
+      0 20px 60px rgba(0,0,0,0.7),
+      inset 0 0 80px rgba(139, 37, 0, 0.15),
+      0 0 0 4px var(--gold);
+    animation: scrollAppear 0.8s ease-out;
+  }
+  
+  @keyframes scrollAppear {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  
+  .scroll::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: 
+      repeating-linear-gradient(0deg, transparent 0px, transparent 3px, rgba(139, 37, 0, 0.02) 3px, rgba(139, 37, 0, 0.02) 4px),
+      radial-gradient(ellipse at top left, rgba(139, 37, 0, 0.1), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(139, 37, 0, 0.15), transparent 50%);
+    pointer-events: none;
+    border-radius: 8px;
+  }
+  
+  .scroll-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px double var(--gold);
+    position: relative;
+  }
+  
+  .scroll-era-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+  }
+  
+  .scroll-era-title {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 1.8rem;
+    color: var(--blood);
+    letter-spacing: 2px;
+  }
+  
+  .scroll-chapter {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    color: var(--ink-light);
+    font-style: italic;
+    margin-top: 0.3rem;
+  }
+  
+  .scene-image {
+    font-size: 5rem;
+    text-align: center;
+    margin: 1.5rem 0;
+    filter: drop-shadow(3px 3px 6px rgba(0,0,0,0.4));
+    animation: sceneFloat 3s ease-in-out infinite;
+  }
+  
+  @keyframes sceneFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  
+  .narrative-text {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.15rem;
+    line-height: 1.8;
+    color: var(--ink);
+    margin-bottom: 1.5rem;
+    text-align: justify;
+    text-indent: 2rem;
+    position: relative;
+  }
+  
+  .narrative-text::first-letter {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 3rem;
+    float: left;
+    line-height: 1;
+    padding-right: 0.5rem;
+    color: var(--blood);
+    font-weight: 700;
+  }
+  
+  .narrative-text.no-drop::first-letter {
+    font-size: inherit;
+    float: none;
+    padding: 0;
+    color: inherit;
+    font-family: inherit;
+    font-weight: inherit;
+  }
+  
+  .divider {
+    text-align: center;
+    margin: 1.5rem 0;
+    color: var(--gold);
+    font-size: 1.5rem;
+    letter-spacing: 1rem;
+  }
+  
+  /* Escolhas */
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 1.5rem;
+  }
+  
+  .choice-btn {
+    background: linear-gradient(135deg, rgba(201, 169, 97, 0.2), rgba(201, 169, 97, 0.1));
+    border: 2px solid var(--gold);
+    padding: 1rem 1.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'EB Garamond', serif;
+    font-size: 1.1rem;
+    color: var(--ink);
+    text-align: left;
+    transition: all 0.3s;
+    position: relative;
+    line-height: 1.5;
+  }
+  
+  .choice-btn::before {
+    content: '❧';
+    position: absolute;
+    left: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    font-size: 1.2rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  
+  .choice-btn:hover {
+    background: linear-gradient(135deg, rgba(201, 169, 97, 0.4), rgba(201, 169, 97, 0.2));
+    border-color: var(--gold-bright);
+    transform: translateX(5px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  }
+  
+  .choice-btn:hover::before {
+    opacity: 1;
+  }
+  
+  .choice-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  
+  .choice-btn.correct {
+    background: linear-gradient(135deg, rgba(45, 80, 22, 0.4), rgba(45, 80, 22, 0.2));
+    border-color: var(--emerald);
+    color: var(--emerald);
+  }
+  
+  .choice-btn.wrong {
+    background: linear-gradient(135deg, rgba(139, 37, 0, 0.3), rgba(139, 37, 0, 0.15));
+    border-color: var(--blood);
+    color: var(--blood);
+    animation: shake 0.5s;
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  
+  /* Quiz */
+  .quiz-container {
+    background: rgba(139, 37, 0, 0.08);
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-top: 1rem;
+  }
+  
+  .quiz-title {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 1.2rem;
+    color: var(--blood);
+    text-align: center;
+    margin-bottom: 1rem;
+    letter-spacing: 1px;
+  }
+  
+  .quiz-question {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.2rem;
+    color: var(--ink);
+    text-align: center;
+    margin-bottom: 1.5rem;
+    font-style: italic;
+    line-height: 1.6;
+  }
+  
+  /* Inventário */
+  .inventory {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: rgba(58, 40, 23, 0.08);
+    border: 1px dashed var(--gold);
+    border-radius: 4px;
+  }
+  
+  .inventory-title {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 1rem;
+    color: var(--ink-light);
+    margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  
+  .inventory-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+  
+  .inv-item {
+    background: var(--parchment);
+    border: 1px solid var(--gold);
+    padding: 0.3rem 0.7rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    animation: itemAppear 0.5s;
+  }
+  
+  @keyframes itemAppear {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  
+  /* Feedback */
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 2.5rem;
+    z-index: 200;
+    pointer-events: none;
+    transition: transform 0.3s;
+    text-align: center;
+    padding: 1rem 2rem;
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-dark));
+    border: 3px solid var(--gold);
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+  }
+  
+  .feedback.show {
+    transform: translate(-50%, -50%) scale(1);
+    animation: feedbackAnim 1.5s;
+  }
+  
+  @keyframes feedbackAnim {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-5deg); }
+    30% { transform: translate(-50%, -50%) scale(1.1) rotate(2deg); }
+    50% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+    100% { transform: translate(-50%, -50%) scale(0) rotate(0); }
+  }
+  
+  .feedback-success { color: var(--emerald); }
+  .feedback-fail { color: var(--blood); }
+  
+  /* Tela Final */
+  .end-screen {
+    text-align: center;
+    max-width: 700px;
+    width: 100%;
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-dark));
+    padding: 3rem 2rem;
+    border-radius: 8px;
+    border: 4px double var(--gold);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  }
+  
+  .end-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: bounce 1s infinite;
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-15px); }
+  }
+  
+  .end-title {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 2.5rem;
+    color: var(--blood);
+    margin-bottom: 0.5rem;
+    letter-spacing: 2px;
+  }
+  
+  .end-message {
+    font-family: 'EB Garamond', serif;
+    font-size: 1.2rem;
+    color: var(--ink);
+    margin-bottom: 2rem;
+    font-style: italic;
+    line-height: 1.6;
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .stat-card {
+    background: rgba(201, 169, 97, 0.15);
+    padding: 1rem;
+    border-radius: 4px;
+    border: 2px solid var(--gold);
+  }
+  
+  .stat-value {
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 2rem;
+    color: var(--blood);
+  }
+  
+  .stat-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    color: var(--ink-light);
+    margin-top: 0.3rem;
+    font-style: italic;
+  }
+  
+  .btn {
+    padding: 0.8rem 2rem;
+    font-family: 'Uncial Antiqua', serif;
+    font-size: 1rem;
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin: 0.3rem;
+    letter-spacing: 1px;
+  }
+  
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+  
+  .btn-primary {
+    background: linear-gradient(135deg, var(--blood), #5c1a00);
+    color: var(--parchment);
+  }
+  
+  .btn-warning {
+    background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+    color: var(--ink);
+  }
+  
+  /* Responsivo */
+  @media (max-width: 768px) {
+    .main-title { font-size: 2.5rem; }
+    .main-subtitle { font-size: 1rem; }
+    .eras-grid { grid-template-columns: 1fr; }
+    .scroll { padding: 2rem 1.5rem; }
+    .scroll-era-title { font-size: 1.3rem; }
+    .narrative-text { font-size: 1rem; }
+    .scene-image { font-size: 3.5rem; }
+    .feedback { font-size: 1.5rem; padding: 0.8rem 1.2rem; }
+    .end-title { font-size: 1.8rem; }
+    .hud { padding: 0.5rem; }
+    .hud-item { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+    .wisdom-bar { width: 70px; }
+  }
+  
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .narrative-text::first-letter { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-texture"></div>
+<div class="candle-glow" style="top: 20%; left: 10%;"></div>
+<div class="candle-glow" style="top: 60%; right: 10%; animation-delay: 2s;"></div>
+
+<!-- Menu Principal -->
+<div class="screen" id="menuScreen">
+  <h1 class="main-title">Crônicas do Tempo</h1>
+  <p class="main-subtitle">~ Uma jornada através das eras, onde cada escolha escreve a história ~</p>
+  
+  <div class="eras-grid">
+    <div class="era-card" onclick="startAdventure('egypt')">
+      <span class="era-icon">🏺</span>
+      <h2 class="era-name">Egito Antigo</h2>
+      <p class="era-period">c. 2560 a.C.</p>
+      <p class="era-desc">Construa as grandes pirâmides sob o olhar dos faraós e desvende os mistérios do Nilo.</p>
+    </div>
+    
+    <div class="era-card" onclick="startAdventure('maya')">
+      <span class="era-icon">🗿</span>
+      <h2 class="era-name">Civilização Maia</h2>
+      <p class="era-period">c. 700 d.C.</p>
+      <p class="era-desc">Como sacerdote astrônomo, decifre os céus e os calendários sagrados de Tikal.</p>
+    </div>
+    
+    <div class="era-card" onclick="startAdventure('medieval')">
+      <span class="era-icon">⚔️</span>
+      <h2 class="era-name">Idade Média</h2>
+      <p class="era-period">c. 1190 d.C.</p>
+      <p class="era-desc">Cavaleiros, castelos e cruzadas. Prove sua honra nas terras medievais da Europa.</p>
+    </div>
+    
+    <div class="era-card" onclick="startAdventure('greece')">
+      <span class="era-icon">🏛️</span>
+      <h2 class="era-name">Grécia Antiga</h2>
+      <p class="era-period">c. 430 a.C.</p>
+      <p class="era-desc">Caminhe com Sócrates pelas ágoras de Atenas e busque a sabedoria dos filósofos.</p>
+    </div>
+    
+    <div class="era-card" onclick="startAdventure('rome')">
+      <span class="era-icon">🏛️</span>
+      <h2 class="era-name">Roma Antiga</h2>
+      <p class="era-period">c. 80 d.C.</p>
+      <p class="era-desc">Sob a sombra do Coliseu, lute como gladiador ou intrige como político no Senado.</p>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-item">
+    <span class="hud-icon">📜</span>
+    <span class="hud-value" id="eraName">Era</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">⭐</span>
+    <span class="hud-value" id="scoreValue">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">🧠</span>
+    <div class="wisdom-bar"><div class="wisdom-fill" id="wisdomFill" style="width:0%"></div></div>
+  </div>
+  <div class="hud-item">
+    <div class="hearts" id="heartsContainer"></div>
+  </div>
+  <button class="hud-btn" onclick="backToMenu()">🏠 Menu</button>
+</div>
+
+<!-- Área do Jogo -->
+<div class="game-area" id="gameArea" style="display:none;"></div>
+
+<!-- Feedback -->
+<div class="feedback" id="feedback"></div>
+
+<!-- Tela Final -->
+<div class="screen hidden" id="endScreen">
+  <div class="end-screen">
+    <div class="end-icon" id="endIcon">📜</div>
+    <h2 class="end-title" id="endTitle">Fim da Jornada</h2>
+    <p class="end-message" id="endMessage">Sua história foi registrada nas crônicas do tempo.</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">Pontos de Honra</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalWisdom">0%</div>
+        <div class="stat-label">Sabedoria</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalChoices">0</div>
+        <div class="stat-label">Escolhas Feitas</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalItems">0</div>
+        <div class="stat-label">Relíquias</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="restartAdventure()">🔄 Nova Jornada</button>
+    <button class="btn btn-warning" onclick="backToMenu()">🏠 Menu Principal</button>
+  </div>
+</div>
+
+<script>
+// ==================== ESTADO DO JOGO ====================
+let gameState = {
+  era: null,
+  score: 0,
+  lives: 3,
+  wisdom: 0,
+  maxWisdom: 100,
+  currentNode: null,
+  inventory: [],
+  choicesMade: 0,
+  correctQuizzes: 0,
+  totalQuizzes: 0
+};
+
+// ==================== DADOS DAS AVENTURAS ====================
+const ADVENTURES = {
+  egypt: {
+    name: 'Egito Antigo',
+    icon: '🏺',
+    startNode: 'egypt_1',
+    nodes: {
+      egypt_1: {
+        icon: '🏜️',
+        chapter: 'Capítulo I - O Chamado do Faraó',
+        text: 'O sol escaldante do deserto castiga tua pele enquanto caminhas pelas margens do Nilo. Teu nome é Amenhotep, jovem escriba recém-formado na escola de Mênfis. Nesta manhã, um mensageiro real trouxe-te uma convocação urgente: o Faraó Khufu deseja falar contigo em pessoa. Ao chegares ao palácio, o vizir Hemiunu te recebe com um papiro selado. "O Faraó ordena que escolhas teu caminho: ajudar na construção da Grande Pirâmide de Gizé, ou servir nos templos como tradutor de textos sagrados."',
+        choices: [
+          { text: '🔨 Juntar-me aos arquitetos da Grande Pirâmide', next: 'egypt_2a', score: 10 },
+          { text: '📜 Servir como tradutor nos templos sagrados', next: 'egypt_2b', score: 10 }
+        ]
+      },
+      egypt_2a: {
+        icon: '🔺',
+        chapter: 'Capítulo II - As Pedras Gigantes',
+        text: 'Após semanas de viagem, chegas ao planalto de Gizé. A visão é impressionante: milhares de trabalhadores, blocos de calcário sendo arrastados, e o esqueleto da pirâmide já se erguendo contra o céu. O mestre arquiteto Imhotep te designa uma tarefa crítica. "Precisamos calcular a inclinação correta dos blocos. Se errarmos, a pirâmide desabará." Ele te apresenta um problema: se a base tem 230 côvados e a altura deve ser 146 côvados, qual a proporção áurea aproximada?',
+        quiz: {
+          question: 'Qual é a altura aproximada da Grande Pirâmide de Gizé em metros?',
+          options: ['100 metros', '146 metros', '200 metros', '80 metros'],
+          correct: 1
+        },
+        nextCorrect: 'egypt_3a',
+        nextWrong: 'egypt_3a_fail'
+      },
+      egypt_2b: {
+        icon: '📜',
+        chapter: 'Capítulo II - Os Hieróglifos Sagrados',
+        text: 'Nos templos de Karnak, o sumo sacerdote te recebe entre colunas monumentais decoradas com cenas dos deuses. "Precisamos traduzir um texto antigo encontrado numa tumba", diz ele, entregando-te um papiro coberto de hieróglifos. "Mas cuidado: alguns símbolos são armadilhas deixadas por ladrões de túmulos." Antes de começar, ele te pergunta: "Qual deus egípcio preside a escrita e a sabedoria?"',
+        quiz: {
+          question: 'Qual deus egípcio é o patrono dos escribas e da sabedoria?',
+          options: ['Rá (deus Sol)', 'Ánus (deus dos escribas)', 'Osíris (deus dos mortos)', 'Hórus (deus do céu)'],
+          correct: 1
+        },
+        nextCorrect: 'egypt_3b',
+        nextWrong: 'egypt_3b_fail'
+      },
+      egypt_3a: {
+        icon: '✨',
+        chapter: 'Capítulo III - O Segredo da Esfinge',
+        text: 'Teus cálculos estavam corretos! A pirâmide cresce majestosamente. Numa noite de lua cheia, enquanto descansas perto da Esfinge, uma figura encapuzada se aproxima. "Sou um guardião dos segred antigos", sussurra. "A Grande Pirâmide esconde uma câmara secreta que poucos conhecem. Posso revelar-te a localização, mas deves provar tua lealdade respondendo: quantos anos durou, aproximadamente, a construção da Grande Pirâmide?"',
+        quiz: {
+          question: 'Quantos anos levou aproximadamente a construção da Grande Pirâmide?',
+          options: ['5 anos', '20 anos', '100 anos', '50 anos'],
+          correct: 1
+        },
+        nextCorrect: 'egypt_4',
+        nextWrong: 'egypt_4_fail',
+        item: { icon: '🗝️', name: 'Chave de Bronze' }
+      },
+      egypt_3a_fail: {
+        icon: '😰',
+        chapter: 'Capítulo III - Um Erro Custoso',
+        text: 'Teus cálculos estavam incorretos, e um bloco mal posicionado quase causa um desastre. O mestre arquiteto te repreende, mas te dá uma segunda chance. "Aprende com teu erro, jovem escriba. A perfeição é o caminho dos deuses." Após semanas de estudo, finalmente compreendes os princípios. Numa noite, um estranho se aproxima e oferece-te um papiro antigo em troca de tua ajuda para decifrá-lo.',
+        choices: [
+          { text: '📖 Aceitar e estudar o papiro', next: 'egypt_4', score: 15, item: { icon: '📜', name: 'Papiro Antigo' } },
+          { text: '🚫 Recusar - parece suspeito', next: 'egypt_4', score: 5 }
+        ]
+      },
+      egypt_3b: {
+        icon: '🌟',
+        chapter: 'Capítulo III - A Maldição da Tumba',
+        text: 'Excelente! Thoth, o deus da sabedoria, te guia em teu trabalho. O papiro revela ser um mapa para uma tumba real esquecida. O sumo sacerdote te envia numa expedição. Ao entrares na tumba escura, tochas tremeluzem nas paredes cobertas de textos. Encontras duas passagens: uma leva a uma câmara com sarcófago dourado, outra a uma biblioteca de papiros antigos. Qual escolhes?',
+        choices: [
+          { text: '💰 Investigar o sarcófago dourado', next: 'egypt_4_trap', score: 5 },
+          { text: '📚 Explorar a biblioteca de papiros', next: 'egypt_4', score: 20, item: { icon: '📚', name: 'Pergaminho de Thoth' } }
+        ]
+      },
+      egypt_3b_fail: {
+        icon: '😓',
+        chapter: 'Capítulo III - Lição Humilde',
+        text: 'Respondeste incorretamente, e o sumo sacerdote suspira. "Thoth não favorece os apressados. Estuda mais." Passas semanas aprendendo sobre os deuses. Finalmente, és designado para uma expedição a uma tumba recém-descoberta. Ao entrares, encontras duas passagens misteriosas.',
+        choices: [
+          { text: '💰 Seguir a passagem dourada', next: 'egypt_4_trap', score: 5 },
+          { text: '📚 Seguir a passagem dos papiros', next: 'egypt_4', score: 15, item: { icon: '📚', name: 'Pergaminho de Thoth' } }
+        ]
+      },
+      egypt_4_trap: {
+        icon: '💀',
+        chapter: 'Capítulo IV - A Armadilha',
+        text: 'Ao tocares no sarcófago, um mecanismo antigo é ativado! Dardos voam das paredes e o chão começa a tremer. Consegues escapar por pouco, mas perdes parte de teu equipamento. "A cobiça é o veneno dos tolos", murmurar enquanto voltas à entrada. Uma segunda chance te é dada: deves retornar ao templo com uma lição aprendida.',
+        next: 'egypt_4',
+        auto: true
+      },
+      egypt_4: {
+        icon: '👑',
+        chapter: 'Capítulo IV - Diante do Faraó',
+        text: 'Após tuas aventuras, és convocado novamente ao palácio real. O Faraó Khufu, sentado em seu trono dourado, te observa com olhos penetrantes. "Ouviste de tuas façanhas, jovem escriba. Dize-me: qual era a principal função dos hieróglifos no Egito Antigo?" Tua resposta determinará teu destino no reino.',
+        quiz: {
+          question: 'Qual era a principal função dos hieróglifos no Egito Antigo?',
+          options: ['Apenas decoração', 'Registro religioso e administrativo', 'Linguagem secreta dos escravos', 'Escrita para crianças'],
+          correct: 1
+        },
+        nextCorrect: 'egypt_end',
+        nextWrong: 'egypt_end_bitter'
+      },
+      egypt_end: {
+        icon: '🌅',
+        chapter: 'Epílogo - A Eternidade',
+        text: 'O Faraó sorri aprovadoramente. "Verdadeiramente és digno do título de Escriba Real." És nomeado guardião dos registros do reino, e teu nome será inscrito nas paredes da Grande Pirâmide. Por milhares de anos, quando arqueólogos decifrarem teu nome, lembrarão do jovem Amenhotep que serviu aos deuses com sabedoria e coragem. Tua história está gravada na eternidade.',
+        end: true,
+        victory: true
+      },
+      egypt_end_bitter: {
+        icon: '🌙',
+        chapter: 'Epílogo - Lições Aprendidas',
+        text: 'O Faraó franze a testa, mas não te pune. "Ainda tens muito a aprender, jovem. Retorna aos estudos." És designado a uma função menor no templo, mas não desistes. Anos depois, tornar-te-ás um dos mais respeitados sábios do Egito, provando que a verdadeira sabedoria vem da humildade e da persistência.',
+        end: true,
+        victory: true
+      }
+    }
+  },
+  
+  maya: {
+    name: 'Civilização Maia',
+    icon: '🗿',
+    startNode: 'maya_1',
+    nodes: {
+      maya_1: {
+        icon: '🌴',
+        chapter: 'Capítulo I - O Sacerdote de Tikal',
+        text: 'A selva densa da Península de Iucatã te cerca enquanto sobes os degraus do grande templo de Tikal. Teu nome é Ixchel, jovem sacerdote iniciado nos mistérios dos astros. O velho Ah K\'in (sumo sacerdote) te chama: "As estrelas revelaram uma profecia. O B\'ak\'tun está prestes a completar um ciclo, e devemos preparar o grande calendário. Mas primeiro, responde: qual era o nome do deus maia da chuva?"',
+        quiz: {
+          question: 'Qual era o nome do deus maia da chuva?',
+          options: ['Kukulkán', 'Chaac', 'Itzamná', 'Ah Puch'],
+          correct: 1
+        },
+        nextCorrect: 'maya_2a',
+        nextWrong: 'maya_2a_fail'
+      },
+      maya_2a: {
+        icon: '⭐',
+        chapter: 'Capítulo II - Observatório Celeste',
+        text: 'Correto! Chaac, o deus da chuva, abençoa teu conhecimento. O Ah K\'in te leva ao Caracol, o observatório astronômico de Tikal. "Os maias desenvolveram um dos calendários mais precisos da antiguidade. Quantos dias tinha o ano solar segundo o calendário maia Haab\'?"',
+        quiz: {
+          question: 'Quantos dias tinha o ano solar no calendário maia Haab\'?',
+          options: ['360 dias', '365 dias', '365,24 dias', '355 dias'],
+          correct: 1
+        },
+        nextCorrect: 'maya_3',
+        nextWrong: 'maya_3_fail',
+        item: { icon: '🌟', name: 'Observação Estelar' }
+      },
+      maya_2a_fail: {
+        icon: '😔',
+        chapter: 'Capítulo II - Estudo Intenso',
+        text: 'Incorreto. O Ah K\'in balança a cabeça. "Chaac é o deus da chuva, jovem. Estuda mais os códices." Passas noites inteiras estudando os antigos textos. Finalmente, o sumo sacerdote te permite acessar o observatório novamente.',
+        next: 'maya_3',
+        auto: true
+      },
+      maya_3: {
+        icon: '🌋',
+        chapter: 'Capítulo III - O Ritual Sagrado',
+        text: 'Os céus revelam uma conjunção rara. O Ah K\'in declara que um ritual deve ser realizado na pirâmide central. "Devemos escolher a oferenda correta para apaziguar os deuses." Três opções se apresentam diante do altar fumegante. Qual oferenda é a mais adequada para Chaac, deus da chuva?',
+        choices: [
+          { text: '🌽 Milho, jade e copal (incenso)', next: 'maya_4', score: 20, item: { icon: '💎', name: 'Máscara de Jade' } },
+          { text: '🗡️ Sacrifício humano sangrento', next: 'maya_4_dark', score: 5 },
+          { text: '🍯 Apenas mel e frutas', next: 'maya_4_weak', score: 8 }
+        ]
+      },
+      maya_4: {
+        icon: '📜',
+        chapter: 'Capítulo IV - O Códice Perdido',
+        text: 'Os deuses aceitam tua oferenda! A chuva cai generosamente sobre Tikal. O Ah K\'in, impressionado, revela-te a existência de um códice antigo escondido numa caverna sagrada. "Lá dentro, um enigma te aguarda: o sistema de numeração maia era baseado em qual número?"',
+        quiz: {
+          question: 'O sistema de numeração maia era baseado em qual número (base vigesimal)?',
+          options: ['Base 10', 'Base 20', 'Base 12', 'Base 8'],
+          correct: 1
+        },
+        nextCorrect: 'maya_end',
+        nextWrong: 'maya_end_partial'
+      },
+      maya_4_dark: {
+        icon: '🩸',
+        chapter: 'Capítulo IV - Caminho Sombrio',
+        text: 'O ritual sangrento é realizado, mas teu coração pesa. Alguns sacerdotes te olham com desconfiança. "A violência nem sempre é o caminho dos sábios", murmura o Ah K\'in. Mesmo assim, a chuva vem, e és reconhecido, embora com ressalvas.',
+        next: 'maya_end_partial',
+        auto: true
+      },
+      maya_4_weak: {
+        icon: '🍯',
+        chapter: 'Capítulo IV - Oferenda Modesta',
+        text: 'A oferenda é aceita, mas os deuses parecem pouco impressionados. A chuva vem fraca. "Deves ser mais ousado em tua fé", diz o Ah K\'in. Mesmo assim, aprendes algo valioso sobre o equilíbrio entre devoção e sabedoria.',
+        next: 'maya_end_partial',
+        auto: true
+      },
+      maya_end: {
+        icon: '🌞',
+        chapter: 'Epílogo - O Novo B\'ak\'tun',
+        text: 'Com o códice em mãos, decifras os segredos dos ciclos cósmicos. Tornas-te o novo Ah K\'in Maior de Tikal. Sob tua liderança, a cidade alcança seu apogeu. Teus cálculos astronômicos são tão precisos que, milênios depois, cientistas ficarão maravilhados com a precisão maia. Teu nome será lembrado enquanto as estrelas brilharem no céu.',
+        end: true,
+        victory: true
+      },
+      maya_end_partial: {
+        icon: '🌙',
+        chapter: 'Epílogo - Sacerdote Dedicado',
+        text: 'Não alcançaste a glória máxima, mas tornas-te um sacerdote respeitado. Passas teus dias ensinando jovens aprendizes os mistérios dos astros. "A sabedoria é uma jornada, não um destino", dizes a eles. E assim, teu legado continua através das gerações de sacerdotes que formaste.',
+        end: true,
+        victory: true
+      }
+    }
+  },
+  
+  medieval: {
+    name: 'Idade Média',
+    icon: '⚔️',
+    startNode: 'med_1',
+    nodes: {
+      med_1: {
+        icon: '🏰',
+        chapter: 'Capítulo I - O Jovem Escudeiro',
+        text: 'O castelo de Lord Aldric se ergue soberano sobre as terras feudais. Teu nome é Guillaume, jovem escudeiro de 14 anos, servo do cavaleiro Sir Roland. Nesta manhã festiva, um arauto anuncia: o rei Ricardo prepara uma grande cruzada, e cavaleiros de todo o reino são convocados. Sir Roland te pergunta: "Qual é o código de conduta que todo cavaleiro deve seguir?"',
+        quiz: {
+          question: 'Como se chama o código de conduta dos cavaleiros medievais?',
+          options: ['Código Hammurabi', 'Cavalheirismo', 'Feudalismo', 'Juramento de Hipócrates'],
+          correct: 1
+        },
+        nextCorrect: 'med_2a',
+        nextWrong: 'med_2a_fail'
+      },
+      med_2a: {
+        icon: '⚔️',
+        chapter: 'Capítulo II - A Cerimônia de Investidura',
+        text: 'Excelente! O cavalheirismo - coragem, honra, proteção aos fracos. Sir Roland sorri. "Estás pronto para a cerimônia de investidura." Na capela do castelo, o bispo te pergunta antes da benção: "Qual era a principal função dos mosteiros na Idade Média?"',
+        quiz: {
+          question: 'Qual era uma das principais funções dos mosteiros medievais?',
+          options: ['Apenas oração', 'Preservação do conhecimento e抄写 de manuscritos', 'Treinamento militar', 'Comércio'],
+          correct: 1
+        },
+        nextCorrect: 'med_3',
+        nextWrong: 'med_3_fail',
+        item: { icon: '🗡️', name: 'Espada Cavaleiresca' }
+      },
+      med_2a_fail: {
+        icon: '😓',
+        chapter: 'Capítulo II - Humildade Necessária',
+        text: 'Sir Roland franze a testa. "O cavalheirismo, jovem tolo! Coragem, honra, proteção aos fracos." Passas semanas em treinamento rigoroso antes de ser considerado para a investidura. Finalmente, o grande dia chega.',
+        next: 'med_3',
+        auto: true
+      },
+      med_3: {
+        icon: '🛡️',
+        chapter: 'Capítulo III - A Cruzada',
+        text: 'Cavaleiro agora, segues com o rei Ricardo à Terra Santa. Após meses de viagem, chegais diante dos muros de Acre. O rei convoca um conselho de guerra. Três estratégias são propostas. Qual escolhes apoiar?',
+        choices: [
+          { text: '🏹 Cerco paciente - esperar o inimigo enfraquecer', next: 'med_4', score: 15 },
+          { text: '⚔️ Ataque frontal imediato', next: 'med_4_battle', score: 8 },
+          { text: '🕊️ Tentar negociação diplomática', next: 'med_4_diplo', score: 20, item: { icon: '📜', name: 'Tratado de Paz' } }
+        ]
+      },
+      med_4: {
+        icon: '🏰',
+        chapter: 'Capítulo IV - O Torneio da Vitória',
+        text: 'O cerco funciona! Após semanas, Acre se rende. De volta à Europa, o rei organiza um grande torneio para celebrar. Antes da justa final, o arauto te pergunta: "Qual era a principal característica de um castelo medieval defensivo?"',
+        quiz: {
+          question: 'Qual era uma característica defensiva típica dos castelos medievais?',
+          options: ['Paredes baixas', 'Fosso, muralhas altas e torre de menagem', 'Apenas madeira', 'Portas abertas'],
+          correct: 1
+        },
+        nextCorrect: 'med_end',
+        nextWrong: 'med_end_bitter'
+      },
+      med_4_battle: {
+        icon: '💥',
+        chapter: 'Capítulo IV - Batalha Sangrenta',
+        text: 'O ataque é corajoso mas custoso. Muitos cavaleiros caem, incluindo teu amigo Sir Bertrand. A vitória vem, mas com gosto amargo. "A guerra é o último recurso dos tolos", murmurar sobre o túmulo do amigo. De volta à Europa, participas do torneio de celebração.',
+        next: 'med_end_bitter',
+        auto: true
+      },
+      med_4_diplo: {
+        icon: '🕊️',
+        chapter: 'Capítulo IV - Caminho da Paz',
+        text: 'Contra todas as expectativas, tua proposta diplomática encontra eco. Negocias com embaixadores sarracenos e consegues termos honrosos. O rei, impressionado, te nomeia seu conselheiro pessoal. "A verdadeira força está na sabedoria, não na espada", declaras. De volta à Europa, uma grande honra te aguarda.',
+        next: 'med_end',
+        auto: true
+      },
+      med_end: {
+        icon: '👑',
+        chapter: 'Epílogo - Lenda Viva',
+        text: 'Vences o torneio e o rei te concede terras e um título de lord. Tornas-te Sir Guillaume, o Sábio, conhecido por tua coragem E tua diplomacia. Teu castelo se torna um centro de cultura, onde cavaleiros aprendem tanto a lutar quanto a ler. Nas crônicas medievais, teu nome será lembrado como o modelo do verdadeiro cavaleiro.',
+        end: true,
+        victory: true
+      },
+      med_end_bitter: {
+        icon: '🌧️',
+        chapter: 'Epílogo - Cavaleiro Marcado',
+        text: 'Sobrevives, mas as cicatrizes da guerra marcam tua alma. Tornas-te um cavaleiro respeitado, porém melancólico. Passas teus últimos anos fundando um mosteiro, onde monges copiarão manuscritos - preservando o conhecimento para as gerações futuras. "Que meu legado seja a paz, não a guerra", escreves em teu testamento.',
+        end: true,
+        victory: true
+      }
+    }
+  },
+  
+  greece: {
+    name: 'Grécia Antiga',
+    icon: '🏛️',
+    startNode: 'gr_1',
+    nodes: {
+      gr_1: {
+        icon: '🏺',
+        chapter: 'Capítulo I - A Ágora de Atenas',
+        text: 'O mármore branco da Acrópole brilha sob o sol do Mediterrâneo. Teu nome é Alexis, jovem estudante que chegou a Atenas para aprender com os grandes filósofos. Na ágora, cercado por colunas e estátuas, ouves um homem de barba branca debater com seus discípulos. É Sócrates! Ele se vira para ti: "Jovem estrangeiro, dize-me: o que é a verdadeira sabedoria?"',
+        choices: [
+          { text: '🤔 "Sei que nada sei" (humildade socrática)', next: 'gr_2a', score: 25, item: { icon: '🦉', name: 'Coruja de Atena' } },
+          { text: '📚 "Li todos os livros dos sábios"', next: 'gr_2b', score: 5 },
+          { text: '💰 "A sabedoria é ter muitas riquezas"', next: 'gr_2c', score: 0 }
+        ]
+      },
+      gr_2a: {
+        icon: '🦉',
+        chapter: 'Capítulo II - O Discípulo de Sócrates',
+        text: 'Sócrates sorri radiante. "Finalmente, um jovem que compreende! A verdadeira sabedoria começa com o reconhecimento da própria ignorância." Ele te convida a segui-lo. "Vem, vamos ao templo de Apolo em Delfos. Mas antes, responde: quem era a deusa padroeira de Atenas?"',
+        quiz: {
+          question: 'Quem era a deusa padroeira de Atenas?',
+          options: ['Afrodite', 'Atena', 'Hera', 'Ártemis'],
+          correct: 1
+        },
+        nextCorrect: 'gr_3',
+        nextWrong: 'gr_3_fail'
+      },
+      gr_2b: {
+        icon: '😐',
+        chapter: 'Capítulo II - Lição de Humildade',
+        text: 'Sócrates arqueia uma sobrancelha. "Ler não é pensar, jovem. Os livros são sombras da verdade." Ele te faz uma pergunta simples: "Quem era a deusa padroeira de Atenas?"',
+        quiz: {
+          question: 'Quem era a deusa padroeira de Atenas?',
+          options: ['Afrodite', 'Atena', 'Hera', 'Ártemis'],
+          correct: 1
+        },
+        nextCorrect: 'gr_3',
+        nextWrong: 'gr_3_fail'
+      },
+      gr_2c: {
+        icon: '😞',
+        chapter: 'Capítulo II - Engano Material',
+        text: 'Sócrates suspira. "As riquezas são correntes que prendem a alma. Mas ainda há esperança para ti." Ele te dá uma última chance: "Quem era a deusa padroeira de Atenas?"',
+        quiz: {
+          question: 'Quem era a deusa padroeira de Atenas?',
+          options: ['Afrodite', 'Atena', 'Hera', 'Ártemis'],
+          correct: 1
+        },
+        nextCorrect: 'gr_3',
+        nextWrong: 'gr_3_fail'
+      },
+      gr_3: {
+        icon: '🏛️',
+        chapter: 'Capítulo III - O Oráculo de Delfos',
+        text: 'A Pítia, sacerdotisa de Apolo, emerge das fumarolas sagradas. "O deus fala através de mim", anuncia. Ela te olha nos olhos: "Jovem, uma pergunta te espera. Os Jogos Olímpicos da Grécia Antiga eram realizados em honra a qual deus?"',
+        quiz: {
+          question: 'Em honra a qual deus eram realizados os Jogos Olímpicos?',
+          options: ['Poseidon', 'Zeus', 'Apolo', 'Ares'],
+          correct: 1
+        },
+        nextCorrect: 'gr_4',
+        nextWrong: 'gr_4_fail',
+        item: { icon: '🏅', name: 'Coroa de Louros' }
+      },
+      gr_3_fail: {
+        icon: '😔',
+        chapter: 'Capítulo III - Atena, a Sábia',
+        text: 'Sócrates balança a cabeça. "Atena, jovem! Deusa da sabedoria e da guerra estratégica. Estuda mais a mitologia." Mesmo assim, ele te leva a Delfos, onde uma nova prova te aguarda.',
+        next: 'gr_4',
+        auto: true
+      },
+      gr_4: {
+        icon: '⚖️',
+        chapter: 'Capítulo IV - O Julgamento',
+        text: 'De volta a Atenas, notícias terríveis: Sócrates foi acusado de corromper a juventude e condenado à morte. Podes tentar ajudá-lo, mas deves escolher teu caminho com sabedoria. O que fazes?',
+        choices: [
+          { text: '📢 Defender Sócrates publicamente na ágora', next: 'gr_end_hero', score: 30, item: { icon: '📜', name: 'Discurso Famoso' } },
+          { text: '🚪 Ajudá-lo a fugir de Atenas', next: 'gr_end_exile', score: 15 },
+          { text: '🤐 Ficar em silêncio por medo', next: 'gr_end_coward', score: 0 }
+        ]
+      },
+      gr_end_hero: {
+        icon: '🌟',
+        chapter: 'Epílogo - O Novo Filósofo',
+        text: 'Teu discurso corajoso comove o povo, mas não é suficiente para salvar Sócrates. Ele bebe a cicuta com dignidade, mas tuas palavras ecoam por Atenas. Tornas-te o novo grande filósofo da cidade, fundando tua própria escola. Anos depois, Platão - outro discípulo de Sócrates - escreverá sobre tua coragem. Teu nome será lembrado ao lado dos maiores pensadores da história.',
+        end: true,
+        victory: true
+      },
+      gr_end_exile: {
+        icon: '🚢',
+        chapter: 'Epílogo - O Exílio Sábio',
+        text: 'Sócrates recusa fugir. "Prefiro morrer em paz com minhas ideias do que viver como fugitivo", diz. Ele aceita seu destino. Triste, deixas Atenas e viajas pelo Mediterrâneo, levando os ensinamentos do mestre. Fundas escolas em outras cidades-estado, espalhando a filosofia grega pelo mundo conhecido.',
+        end: true,
+        victory: true
+      },
+      gr_end_coward: {
+        icon: '🌑',
+        chapter: 'Epílogo - Arrependimento',
+        text: 'Sócrates morre, e tu carregas o peso da covardia pelo resto da vida. Anos depois, escreves um livro sobre teu arrependimento: "A sabedoria sem coragem é como uma lâmpada sem óleo." Teu livro se torna um clássico, ensinando futuras gerações que a filosofia exige ação, não apenas pensamento.',
+        end: true,
+        victory: true
+      }
+    }
+  },
+  
+  rome: {
+    name: 'Roma Antiga',
+    icon: '🏛️',
+    startNode: 'rome_1',
+    nodes: {
+      rome_1: {
+        icon: '🏟️',
+        chapter: 'Capítulo I - As Portas do Coliseu',
+        text: 'O ano é 80 d.C. O imperador Tito inaugura o Anfiteatro Flavio - o Coliseu. Teu nome é Marcus, jovem escravo grego capturado em batalha e treinado como gladiador na Ludus Magnus. Hoje é teu primeiro combate. O lanista (treinador) te pergunta: "Qual era a principal arma de um gladiador Retiarius?"',
+        quiz: {
+          question: 'Qual era a principal arma do gladiador tipo Retiarius?',
+          options: ['Espada longa', 'Rede e tridente', 'Arco e flecha', 'Lança e escudo'],
+          correct: 1
+        },
+        nextCorrect: 'rome_2a',
+        nextWrong: 'rome_2a_fail'
+      },
+      rome_2a: {
+        icon: '⚔️',
+        chapter: 'Capítulo II - A Arena',
+        text: 'Correto! A rede e o tridente - armas do Retiarius. Entraste na arena sob o rugido de 50.000 espectadores. Teu oponente é um Mirmillo com espada e escudo. O combate é feroz. Após minutos de luta, consegues derrubá-lo. O povo grita "Mitte eum!" (liberte-o!) ou "Iugula eum!" (degole-o!). O que fazes?',
+        choices: [
+          { text: '🙏 Poupar a vida do oponente', next: 'rome_3_mercy', score: 20, item: { icon: '🏆', name: 'Palma da Vitória' } },
+          { text: '🗡️ Atender ao pedido de sangue', next: 'rome_3_kill', score: 5 },
+          { text: '👑 Olhar para o imperador decidir', next: 'rome_3_emperor', score: 15 }
+        ]
+      },
+      rome_2a_fail: {
+        icon: '😰',
+        chapter: 'Capítulo II - Combate Confuso',
+        text: 'O lanista te corrige: "Rede e tridente, tolo!" Entraste na arena mal preparado. O combate é difícil, mas sobrevives por sorte. O povo está impressionado com tua resistência, mesmo sem técnica.',
+        next: 'rome_3_mercy',
+        auto: true
+      },
+      rome_3_mercy: {
+        icon: '🕊️',
+        chapter: 'Capítulo III - A Clemência',
+        text: 'Poupas teu oponente. O povo aplaude tua misericórdia. O imperador Tito, impressionado, te concede a rudis - a espada de madeira da liberdade. "Es livre, Marcus!" Tornas-te um liberto e deves escolher teu caminho na Roma antiga.',
+        choices: [
+          { text: '🏛️ Tornar-me político no Senado', next: 'rome_4_politics', score: 20 },
+          { text: '📚 Abrir uma escola de filosofia', next: 'rome_4_school', score: 25, item: { icon: '📖', name: 'Pergaminhos de Sêneca' } },
+          { text: '💰 Tornar-me comerciante rico', next: 'rome_4_merchant', score: 10 }
+        ]
+      },
+      rome_3_kill: {
+        icon: '🩸',
+        chapter: 'Capítulo III - O Preço do Sangue',
+        text: 'Degolas teu oponente. O povo aplaude, mas teu coração pesa. Ganhas fama como gladiador implacável, mas poucos amigos. O imperador te concede a liberdade, mas ninguém quer te associar. "O sangue mancha a alma", pensas.',
+        next: 'rome_4_politics',
+        auto: true
+      },
+      rome_3_emperor: {
+        icon: '👑',
+        chapter: 'Capítulo III - A Vontade Imperial',
+        text: 'Olhas para o imperador Tito. Ele faz o polêmico "pollice verso" (polegar para baixo). Executas teu oponente. Ganhas a liberdade, mas carregas o peso da decisão imperial. "Os deuses julgarão", pensas.',
+        next: 'rome_4_politics',
+        auto: true
+      },
+      rome_4_politics: {
+        icon: '🏛️',
+        chapter: 'Capítulo IV - O Senado Romano',
+        text: 'Como homem livre, entraste na política. Após anos de serviço, chegas ao Senado. Um dia, debates uma lei importante. Respondes à pergunta de um senador experiente: "Qual era a língua oficial do Império Romano?"',
+        quiz: {
+          question: 'Qual era a língua oficial do Império Romano?',
+          options: ['Grego', 'Latim', 'Etrusco', 'Italiano'],
+          correct: 1
+        },
+        nextCorrect: 'rome_end',
+        nextWrong: 'rome_end_bitter'
+      },
+      rome_4_school: {
+        icon: '📚',
+        chapter: 'Capítulo IV - A Escola de Marcus',
+        text: 'Fundas uma escola de filosofia em Roma. Teus alunos incluem jovens patrícios e até filhos de libertos. Um dia, um senador te visita e pergunta: "Qual filósofo estoico foi também imperador de Roma?"',
+        quiz: {
+          question: 'Qual filósofo estoico foi também imperador de Roma?',
+          options: ['Sêneca', 'Marco Aurélio', 'Epicteto', 'Cícero'],
+          correct: 1
+        },
+        nextCorrect: 'rome_end',
+        nextWrong: 'rome_end_bitter'
+      },
+      rome_4_merchant: {
+        icon: '💰',
+        chapter: 'Capítulo IV - Rotas Comerciais',
+        text: 'Tornas-te um rico comerciante, navegando pelo Mediterrâneo. Num porto egípcio, um mercador te pergunta: "Qual era a principal rota comercial que ligava Roma à China?"',
+        quiz: {
+          question: 'Qual era a famosa rede de rotas comerciais que ligava Roma ao Oriente?',
+          options: ['Rota do Âmbar', 'Rota da Seda', 'Rota do Ouro', 'Rota do Sal'],
+          correct: 1
+        },
+        nextCorrect: 'rome_end',
+        nextWrong: 'rome_end_bitter'
+      },
+      rome_end: {
+        icon: '🌅',
+        chapter: 'Epílogo - Cidadão de Roma',
+        text: 'Tornas-te uma figura respeitada na Roma Antiga. Teu nome é inscrito nos registros do Império. Quando as legiões marcham, quando o Senado debate, quando as escolas ensinam, teu legado permanece. "Roma não foi construída em um dia", dizes a teus netos, "mas em vidas como a minha." E assim, através dos séculos, tua história ecoa nas pedras do Coliseu.',
+        end: true,
+        victory: true
+      },
+      rome_end_bitter: {
+        icon: '🌑',
+        chapter: 'Epílogo - Sombras do Passado',
+        text: 'Alcanças sucesso, mas sempre carregas as marcas do Coliseu. Tornas-te um homem rico, porém solitário. Nos teus últimos dias, escreves memórias: "A verdadeira glória não está na arena, mas na sabedoria que cultivamos." Teus escritos são descobertos séculos depois, revelando a alma complexa de um gladiador-filósofo.',
+        end: true,
+        victory: true
+      }
+    }
+  }
+};
+
+// ==================== INICIALIZAÇÃO ====================
+function startAdventure(era) {
+  gameState.era = era;
+  gameState.score = 0;
+  gameState.lives = 3;
+  gameState.wisdom = 0;
+  gameState.inventory = [];
+  gameState.choicesMade = 0;
+  gameState.correctQuizzes = 0;
+  gameState.totalQuizzes = 0;
+  
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('gameArea').style.display = 'flex';
+  
+  document.getElementById('eraName').textContent = ADVENTURES[era].name;
+  
+  updateHUD();
+  renderNode(ADVENTURES[era].startNode);
+}
+
+function restartAdventure() {
+  startAdventure(gameState.era);
+}
+
+function backToMenu() {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('gameArea').innerHTML = '';
+  document.getElementById('menuScreen').classList.remove('hidden');
+}
+
+function updateHUD() {
+  document.getElementById('scoreValue').textContent = gameState.score;
+  document.getElementById('wisdomFill').style.width = gameState.wisdom + '%';
+  
+  const heartsContainer = document.getElementById('heartsContainer');
+  heartsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'heart' + (i >= gameState.lives ? ' lost' : '');
+    heart.textContent = '❤️';
+    heartsContainer.appendChild(heart);
+  }
+}
+
+function showFeedback(text, success) {
+  const feedback = document.getElementById('feedback');
+  feedback.textContent = text;
+  feedback.className = 'feedback ' + (success ? 'feedback-success' : 'feedback-fail');
+  setTimeout(() => feedback.classList.add('show'), 10);
+  setTimeout(() => feedback.classList.remove('show'), 1500);
+}
+
+function addWisdom(amount) {
+  gameState.wisdom = Math.min(100, gameState.wisdom + amount);
+  updateHUD();
+}
+
+function addItem(item) {
+  if (item && !gameState.inventory.find(i => i.name === item.name)) {
+    gameState.inventory.push(item);
+    showFeedback('📦 ' + item.name, true);
+  }
+}
+
+// ==================== RENDERIZAÇÃO DE NÓS ====================
+function renderNode(nodeId) {
+  const adventure = ADVENTURES[gameState.era];
+  const node = adventure.nodes[nodeId];
+  
+  if (!node) {
+    console.error('Node não encontrado:', nodeId);
+    return;
+  }
+  
+  gameState.currentNode = nodeId;
+  
+  const gameArea = document.getElementById('gameArea');
+  
+  let html = `
+    <div class="scroll">
+      <div class="scroll-header">
+        <span class="scroll-era-icon">${adventure.icon}</span>
+        <div class="scroll-era-title">${adventure.name}</div>
+        <div class="scroll-chapter">${node.chapter}</div>
+      </div>
+      
+      <div class="scene-image">${node.icon}</div>
+      
+      <p class="narrative-text">${node.text}</p>
+  `;
+  
+  // Quiz
+  if (node.quiz) {
+    gameState.totalQuizzes++;
+    html += `
+      <div class="quiz-container">
+        <div class="quiz-title">🎯 Prova de Sabedoria</div>
+        <div class="quiz-question">${node.quiz.question}</div>
+        <div class="choices" id="quizChoices">
+          ${node.quiz.options.map((opt, idx) => `
+            <button class="choice-btn" data-idx="${idx}" onclick="handleQuizAnswer(${idx})">
+              ${opt}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  // Escolhas normais
+  else if (node.choices) {
+    html += `
+      <div class="divider">❦ ❦ ❦</div>
+      <div class="choices">
+        ${node.choices.map((choice, idx) => `
+          <button class="choice-btn" onclick="handleChoice(${idx})">
+            ${choice.text}
+          </button>
+        `).join('')}
+      </div>
+    `;
+  }
+  // Nó automático (transição)
+  else if (node.auto) {
+    html += `
+      <div class="divider">❦ ❦ ❦</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="goToNextNode()">
+          ➤ Continuar a jornada...
+        </button>
+      </div>
+    `;
+  }
+  // Fim
+  else if (node.end) {
+    html += `
+      <div class="divider">✦ ✦ ✦</div>
+      <div class="choices">
+        <button class="choice-btn" onclick="endAdventure(${node.victory})">
+          📜 Encerrar a Crônica
+        </button>
+      </div>
+    `;
+  }
+  
+  // Inventário
+  if (gameState.inventory.length > 0) {
+    html += `
+      <div class="inventory">
+        <div class="inventory-title">🎒 Relíquias Coletadas</div>
+        <div class="inventory-items">
+          ${gameState.inventory.map(item => `
+            <div class="inv-item">
+              <span>${item.icon}</span>
+              <span>${item.name}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  
+  html += `</div>`;
+  
+  gameArea.innerHTML = html;
+  gameArea.scrollTop = 0;
+}
+
+// ==================== HANDLERS ====================
+function handleQuizAnswer(idx) {
+  const node = ADVENTURES[gameState.era].nodes[gameState.currentNode];
+  const buttons = document.querySelectorAll('#quizChoices .choice-btn');
+  
+  buttons.forEach(btn => btn.disabled = true);
+  
+  const correct = node.quiz.correct;
+  
+  if (idx === correct) {
+    buttons[idx].classList.add('correct');
+    gameState.correctQuizzes++;
+    gameState.score += 50;
+    addWisdom(15);
+    showFeedback('✨ Sábio!', true);
+    
+    if (node.item) addItem(node.item);
+    
+    setTimeout(() => {
+      renderNode(node.nextCorrect);
+    }, 1500);
+  } else {
+    buttons[idx].classList.add('wrong');
+    buttons[correct].classList.add('correct');
+    gameState.lives--;
+    addWisdom(3);
+    showFeedback('❌ Incorreto', false);
+    updateHUD();
+    
+    setTimeout(() => {
+      if (gameState.lives <= 0) {
+        endAdventure(false);
+      } else {
+        renderNode(node.nextWrong);
+      }
+    }, 2000);
+  }
+}
+
+function handleChoice(idx) {
+  const node = ADVENTURES[gameState.era].nodes[gameState.currentNode];
+  const choice = node.choices[idx];
+  
+  gameState.choicesMade++;
+  gameState.score += choice.score || 0;
+  addWisdom(5);
+  
+  if (choice.item) addItem(choice.item);
+  
+  updateHUD();
+  renderNode(choice.next);
+}
+
+function goToNextNode() {
+  const node = ADVENTURES[gameState.era].nodes[gameState.currentNode];
+  if (node.next) {
+    gameState.choicesMade++;
+    renderNode(node.next);
+  }
+}
+
+function endAdventure(victory) {
+  const accuracy = gameState.totalQuizzes > 0 
+    ? Math.round((gameState.correctQuizzes / gameState.totalQuizzes) * 100) 
+    : 0;
+  
+  document.getElementById('endIcon').textContent = victory ? '📜' : '💔';
+  document.getElementById('endTitle').textContent = victory ? 'Crônica Completa' : 'Jornada Interrompida';
+  document.getElementById('endMessage').textContent = victory 
+    ? `Tua saga no(a) ${ADVENTURES[gameState.era].name} será lembrada por gerações.`
+    : 'O tempo é impiedoso, mas sempre há uma nova chance.';
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  document.getElementById('finalWisdom').textContent = accuracy + '%';
+  document.getElementById('finalChoices').textContent = gameState.choicesMade;
+  document.getElementById('finalItems').textContent = gameState.inventory.length;
+  
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+}
+
+// ==================== INICIALIZAÇÃO ====================
+window.addEventListener('load', () => {
+  // Efeito de velas
+  const glows = document.querySelectorAll('.candle-glow');
+  setInterval(() => {
+    glows.forEach(g => {
+      g.style.left = (Math.random() * 80 + 10) + '%';
+      g.style.top = (Math.random() * 80 + 10) + '%';
+    });
+  }, 8000);
+});
+</script>
+
+</body>
+</html>
+

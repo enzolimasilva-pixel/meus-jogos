@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoQuest - Aventura Geográfica</title>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5.0.0/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.0.0/index.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --blue-1: #3b82f6;
+    --blue-2: #1d4ed8;
+    --blue-3: #1e3a8a;
+    --purple-1: #8b5cf6;
+    --purple-2: #6d28d9;
+    --yellow: #fbbf24;
+    --orange: #f97316;
+    --red: #ef4444;
+    --green: #10b981;
+    --pink: #ec4899;
+    --dark: #0f172a;
+    --light: #e0e7ff;
+  }
+  
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #6d28d9 100%);
+    min-height: 100vh;
+    color: white;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  
+  /* Fundo animado - estrelas */
+  .bg-animation {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle 3s infinite;
+  }
+  
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+  
+  .planet-bg {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.15;
+    animation: orbit 30s linear infinite;
+  }
+  
+  @keyframes orbit {
+    from { transform: rotate(0deg) translateX(100px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(100px) rotate(-360deg); }
+  }
+  
+  /* Telas */
+  .screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: opacity 0.5s, transform 0.5s;
+    padding: 1rem;
+    overflow-y: auto;
+  }
+  
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+  }
+  
+  /* Menu Principal */
+  .logo-icon {
+    font-size: 5rem;
+    display: block;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    animation: spin 20s linear infinite;
+  }
+  
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
+  .logo {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 4rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(45deg, #fbbf24, #ec4899, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+  }
+  
+  .subtitle {
+    font-size: 1.2rem;
+    color: #c7d2fe;
+    margin-bottom: 2.5rem;
+    text-align: center;
+    max-width: 600px;
+  }
+  
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1000px;
+  }
+  
+  .mode-card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 2rem 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  
+  .mode-card:hover::before { left: 100%; }
+  
+  .mode-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--yellow);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+  }
+  
+  .mode-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+  
+  .mode-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--yellow);
+  }
+  
+  .mode-desc {
+    font-size: 0.9rem;
+    color: #c7d2fe;
+    line-height: 1.5;
+  }
+  
+  .mode-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    background: rgba(251, 191, 36, 0.2);
+    border-radius: 15px;
+    font-size: 0.75rem;
+    margin-top: 1rem;
+    color: var(--yellow);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+  }
+  
+  /* HUD */
+  .hud {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 50;
+    background: linear-gradient(180deg, rgba(15,23,42,0.95), transparent);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(59, 130, 246, 0.3);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    backdrop-filter: blur(10px);
+  }
+  
+  .hud-icon { font-size: 1.3rem; }
+  .hud-value { font-weight: 700; font-size: 1rem; }
+  
+  .hearts { display: flex; gap: 0.2rem; }
+  .heart { font-size: 1.3rem; transition: all 0.3s; }
+  .heart.lost { opacity: 0.3; transform: scale(0.7); filter: grayscale(1); }
+  
+  .hud-btn {
+    background: rgba(239, 68, 68, 0.3);
+    border: 2px solid rgba(239, 68, 68, 0.5);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+  
+  .hud-btn:hover { background: rgba(239, 68, 68, 0.6); }
+  
+  /* Área do Jogo */
+  .game-area {
+    position: fixed;
+    top: 80px;
+    left: 0;
+    width: 100%;
+    height: calc(100% - 80px);
+    z-index: 5;
+    padding: 1rem;
+    overflow: hidden;
+  }
+  
+  /* =================== MODO CAPITAIS =================== */
+  .capitals-game {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+  }
+  
+  .country-card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 3px solid rgba(251, 191, 36, 0.4);
+    border-radius: 25px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  }
+  
+  .country-flag {
+    font-size: 6rem;
+    margin-bottom: 1rem;
+    display: block;
+    animation: flagWave 2s ease-in-out infinite;
+  }
+  
+  @keyframes flagWave {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+  }
+  
+  .country-name {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 2rem;
+    color: var(--yellow);
+    margin-bottom: 0.5rem;
+  }
+  
+  .country-hint {
+    font-size: 0.9rem;
+    color: #c7d2fe;
+    font-style: italic;
+  }
+  
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    max-width: 600px;
+    width: 100%;
+  }
+  
+  .option-btn {
+    padding: 1.2rem;
+    background: rgba(59, 130, 246, 0.3);
+    border: 2px solid rgba(199, 210, 254, 0.3);
+    border-radius: 15px;
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: 'Poppins', sans-serif;
+  }
+  
+  .option-btn:hover:not(:disabled) {
+    background: rgba(236, 72, 153, 0.4);
+    border-color: var(--pink);
+    transform: translateY(-3px);
+  }
+  
+  .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+  .option-btn.correct { background: var(--green) !important; border-color: var(--green) !important; animation: popIn 0.5s; }
+  .option-btn.wrong { background: var(--red) !important; border-color: var(--red) !important; animation: shake 0.5s; }
+  
+  @keyframes popIn {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  
+  /* =================== MODO BANDEIRAS =================== */
+  .flags-game {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 280px;
+    gap: 1rem;
+  }
+  
+  .map-container {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.5), rgba(109, 40, 217, 0.3));
+    border-radius: 20px;
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  
+  .map-svg {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .country-region {
+    fill: rgba(59, 130, 246, 0.3);
+    stroke: rgba(199, 210, 254, 0.5);
+    stroke-width: 1;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  
+  .country-region:hover {
+    fill: rgba(251, 191, 36, 0.4);
+    stroke: var(--yellow);
+  }
+  
+  .country-region.active {
+    fill: rgba(251, 191, 36, 0.6);
+    stroke: var(--yellow);
+    stroke-width: 2;
+    animation: pulse 1.5s infinite;
+  }
+  
+  .country-region.completed {
+    fill: rgba(16, 185, 129, 0.5);
+    stroke: var(--green);
+  }
+  
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.5)); }
+    50% { filter: drop-shadow(0 0 15px rgba(251, 191, 36, 1)); }
+  }
+  
+  .map-label {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 10px;
+    fill: white;
+    pointer-events: none;
+    text-anchor: middle;
+    font-weight: 700;
+  }
+  
+  .map-placed-flag {
+    font-size: 20px;
+    pointer-events: none;
+    animation: popIn 0.5s;
+  }
+  
+  .flags-panel {
+    background: rgba(0,0,0,0.3);
+    border-radius: 20px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  
+  .flags-panel h3 {
+    font-family: 'Fredoka', sans-serif;
+    color: var(--yellow);
+    margin-bottom: 0.5rem;
+    text-align: center;
+    font-size: 1.1rem;
+  }
+  
+  .flag-item {
+    background: rgba(255,255,255,0.1);
+    padding: 0.8rem;
+    border-radius: 12px;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    touch-action: none;
+  }
+  
+  .flag-item:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--yellow);
+  }
+  
+  .flag-item.dragging { opacity: 0.5; }
+  .flag-item.placed { opacity: 0.3; pointer-events: none; }
+  
+  .flag-emoji { font-size: 2rem; }
+  .flag-name { font-weight: 600; font-size: 0.9rem; }
+  
+  /* =================== MODO SISTEMA SOLAR =================== */
+  .solar-game {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .solar-info {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 15px;
+    text-align: center;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+  }
+  
+  .mission-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.3rem;
+    color: var(--yellow);
+    margin-bottom: 0.3rem;
+  }
+  
+  .mission-desc {
+    font-size: 0.9rem;
+    color: #c7d2fe;
+  }
+  
+  .solar-system {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(ellipse at center, rgba(30, 58, 138, 0.5), rgba(15, 23, 42, 0.8));
+    border-radius: 20px;
+    overflow: hidden;
+    min-height: 400px;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  
+  .orbit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border: 1px dashed rgba(199, 210, 254, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+  
+  .sun {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70px;
+    height: 70px;
+    background: radial-gradient(circle, #fbbf24, #f97316, #dc2626);
+    border-radius: 50%;
+    box-shadow: 0 0 40px #fbbf24, 0 0 80px #f97316;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    animation: sunPulse 3s ease-in-out infinite;
+    z-index: 5;
+  }
+  
+  @keyframes sunPulse {
+    0%, 100% { box-shadow: 0 0 40px #fbbf24, 0 0 80px #f97316; }
+    50% { box-shadow: 0 0 60px #fbbf24, 0 0 120px #f97316; }
+  }
+  
+  .planet-slot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    z-index: 10;
+  }
+  
+  .planet-slot.empty {
+    border: 2px dashed rgba(199, 210, 254, 0.5);
+    background: rgba(0,0,0,0.3);
+  }
+  
+  .planet-slot.empty:hover {
+    border-color: var(--yellow);
+    background: rgba(251, 191, 36, 0.2);
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  
+  .planet-slot.filled {
+    background: transparent;
+    border: none;
+    cursor: default;
+    animation: planetRotate 10s linear infinite;
+  }
+  
+  @keyframes planetRotate {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+  
+  .planet-slot.filled .planet-emoji {
+    animation: counterRotate 10s linear infinite;
+  }
+  
+  @keyframes counterRotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+  }
+  
+  .planet-emoji {
+    font-size: 2.5rem;
+    filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+  }
+  
+  .planet-number {
+    position: absolute;
+    top: -25px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: 0.9rem;
+    color: var(--yellow);
+    background: rgba(0,0,0,0.6);
+    padding: 0.2rem 0.5rem;
+    border-radius: 10px;
+  }
+  
+  .planets-pool {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    border: 2px solid rgba(255,255,255,0.1);
+    min-height: 100px;
+  }
+  
+  .planet-card {
+    background: rgba(255,255,255,0.1);
+    padding: 0.6rem 1rem;
+    border-radius: 12px;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    touch-action: none;
+  }
+  
+  .planet-card:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--yellow);
+    transform: translateY(-3px);
+  }
+  
+  .planet-card.dragging { opacity: 0.5; }
+  .planet-card.placed { opacity: 0.3; pointer-events: none; }
+  
+  .planet-card-icon { font-size: 1.8rem; }
+  .planet-card-name { font-size: 0.85rem; font-weight: 600; }
+  
+  /* Tooltip de planeta */
+  .planet-tooltip {
+    position: absolute;
+    background: rgba(0,0,0,0.9);
+    padding: 0.8rem;
+    border-radius: 10px;
+    border: 2px solid var(--yellow);
+    max-width: 200px;
+    font-size: 0.8rem;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  
+  .planet-tooltip.show { opacity: 1; }
+  .planet-tooltip strong { color: var(--yellow); display: block; margin-bottom: 0.3rem; }
+  
+  /* Feedback */
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 3rem;
+    z-index: 200;
+    pointer-events: none;
+    transition: transform 0.3s;
+    text-align: center;
+  }
+  
+  .feedback.show {
+    transform: translate(-50%, -50%) scale(1);
+    animation: feedbackAnim 1.2s;
+  }
+  
+  @keyframes feedbackAnim {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
+    50% { transform: translate(-50%, -50%) scale(1.2) rotate(5deg); }
+    100% { transform: translate(-50%, -50%) scale(0) rotate(0); }
+  }
+  
+  .feedback-success { color: var(--green); text-shadow: 0 0 20px var(--green); }
+  .feedback-fail { color: var(--red); text-shadow: 0 0 20px var(--red); }
+  
+  /* Tela Final */
+  .end-screen {
+    text-align: center;
+    max-width: 600px;
+    width: 100%;
+  }
+  
+  .end-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: bounce 1s infinite;
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  
+  .end-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--yellow);
+  }
+  
+  .end-message {
+    font-size: 1rem;
+    color: #c7d2fe;
+    margin-bottom: 2rem;
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .stat-card {
+    background: rgba(255,255,255,0.1);
+    padding: 1.2rem;
+    border-radius: 15px;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--yellow);
+    font-family: 'Fredoka', sans-serif;
+  }
+  
+  .stat-label {
+    font-size: 0.85rem;
+    color: #c7d2fe;
+    margin-top: 0.3rem;
+  }
+  
+  .btn {
+    padding: 1rem 2rem;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    margin: 0.3rem;
+  }
+  
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+  
+  .btn-primary { background: linear-gradient(135deg, var(--blue-1), var(--blue-2)); }
+  .btn-warning { background: linear-gradient(135deg, var(--yellow), var(--orange)); }
+  .btn-info { background: linear-gradient(135deg, var(--purple-1), var(--purple-2)); }
+  
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 150;
+    animation: confettiFall 3s linear forwards;
+  }
+  
+  @keyframes confettiFall {
+    0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+  
+  /* Responsivo */
+  @media (max-width: 768px) {
+    .logo { font-size: 2.5rem; }
+    .logo-icon { font-size: 3.5rem; }
+    .subtitle { font-size: 1rem; }
+    .modes-grid { grid-template-columns: 1fr; }
+    .flags-game { grid-template-columns: 1fr; }
+    .flags-panel { max-height: 200px; }
+    .country-flag { font-size: 4rem; }
+    .country-name { font-size: 1.5rem; }
+    .options-grid { grid-template-columns: 1fr; }
+    .feedback { font-size: 2rem; }
+    .hud { padding: 0.5rem; }
+    .hud-item { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+    .hud-icon { font-size: 1rem; }
+    .sun { width: 50px; height: 50px; font-size: 1.8rem; }
+    .planet-emoji { font-size: 2rem; }
+    .planet-slot { width: 40px; height: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-animation" id="bgAnimation"></div>
+
+<!-- Menu Principal -->
+<div class="screen" id="menuScreen">
+  <div class="logo-icon">🌍</div>
+  <h1 class="logo">GeoQuest</h1>
+  <p class="subtitle">Explore o mundo e o universo! Descubra capitais, posicione bandeiras e viaje pelo Sistema Solar.</p>
+  
+  <div class="modes-grid">
+    <div class="mode-card" onclick="startGame('capitals')">
+      <span class="mode-icon">🏛️</span>
+      <h2 class="mode-title">Capitais do Mundo</h2>
+      <p class="mode-desc">Descubra a capital de cada país e viaje pelo conhecimento geográfico!</p>
+      <span class="mode-badge">🎯 Associação</span>
+    </div>
+    
+    <div class="mode-card" onclick="startGame('flags')">
+      <span class="mode-icon">🚩</span>
+      <h2 class="mode-title">Mapa Mundi</h2>
+      <p class="mode-desc">Posicione as bandeiras nos países corretos do mapa interativo!</p>
+      <span class="mode-badge">🗺️ Interativo</span>
+    </div>
+    
+    <div class="mode-card" onclick="startGame('solar')">
+      <span class="mode-icon">🪐</span>
+      <h2 class="mode-title">Sistema Solar</h2>
+      <p class="mode-desc">Monte a órbita dos planetas na ordem correta do nosso sistema!</p>
+      <span class="mode-badge">🚀 Orbital</span>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-item">
+    <span class="hud-icon">⭐</span>
+    <span class="hud-value" id="scoreValue">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">📊</span>
+    <span class="hud-value" id="levelValue">Nível 1</span>
+  </div>
+  <div class="hud-item">
+    <div class="hearts" id="heartsContainer"></div>
+  </div>
+  <button class="hud-btn" onclick="backToMenu()">🏠 Menu</button>
+</div>
+
+<!-- Área do Jogo -->
+<div class="game-area" id="gameArea" style="display:none;"></div>
+
+<!-- Feedback -->
+<div class="feedback" id="feedback"></div>
+
+<!-- Tela Final -->
+<div class="screen hidden" id="endScreen">
+  <div class="end-screen">
+    <div class="end-icon" id="endIcon">🏆</div>
+    <h2 class="end-title" id="endTitle">Parabéns!</h2>
+    <p class="end-message" id="endMessage">Você completou o desafio!</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">Pontos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalAccuracy">0%</div>
+        <div class="stat-label">Precisão</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalLevel">1</div>
+        <div class="stat-label">Nível Alcançado</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalCorrect">0</div>
+        <div class="stat-label">Acertos</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="restartGame()">🔄 Jogar Novamente</button>
+    <button class="btn btn-warning" onclick="backToMenu()">🏠 Menu Principal</button>
+  </div>
+</div>
+
+<script>
+// ==================== ESTADO DO JOGO ====================
+let gameState = {
+  mode: null,
+  score: 0,
+  lives: 3,
+  level: 1,
+  correctAnswers: 0,
+  totalAnswers: 0,
+  maxLevel: 5
+};
+
+// ==================== DADOS - CAPITAIS ====================
+const COUNTRIES = [
+  { name: 'Brasil', flag: '🇧🇷', capital: 'Brasília', continent: 'América do Sul', hint: 'País do futebol e do carnaval' },
+  { name: 'França', flag: '🇫🇷', capital: 'Paris', continent: 'Europa', hint: 'País da Torre Eiffel' },
+  { name: 'Japão', flag: '🇯🇵', capital: 'Tóquio', continent: 'Ásia', hint: 'País do Sol Nascente' },
+  { name: 'Egito', flag: '🇪🇬', capital: 'Cairo', continent: 'África', hint: 'Terra das pirâmides' },
+  { name: 'Austrália', flag: '🇦🇺', capital: 'Canberra', continent: 'Oceania', hint: 'País dos cangurus' },
+  { name: 'Argentina', flag: '🇦🇷', capital: 'Buenos Aires', continent: 'América do Sul', hint: 'Terra do tango' },
+  { name: 'Itália', flag: '🇮🇹', capital: 'Roma', continent: 'Europa', hint: 'País da pizza e do Coliseu' },
+  { name: 'China', flag: '🇨🇳', capital: 'Pequim', continent: 'Ásia', hint: 'País da Muralha da China' },
+  { name: 'Estados Unidos', flag: '🇺🇸', capital: 'Washington D.C.', continent: 'América do Norte', hint: 'País da Estátua da Liberdade' },
+  { name: 'México', flag: '🇲🇽', capital: 'Cidade do México', continent: 'América do Norte', hint: 'País dos astecas' },
+  { name: 'Alemanha', flag: '🇩🇪', capital: 'Berlim', continent: 'Europa', hint: 'País do Oktoberfest' },
+  { name: 'Índia', flag: '🇮🇳', capital: 'Nova Délhi', continent: 'Ásia', hint: 'País do Taj Mahal' },
+  { name: 'Rússia', flag: '🇷🇺', capital: 'Moscou', continent: 'Europa/Ásia', hint: 'Maior país do mundo' },
+  { name: 'Canadá', flag: '🇨🇦', capital: 'Ottawa', continent: 'América do Norte', hint: 'País da folha de bordo' },
+  { name: 'Portugal', flag: '🇵🇹', capital: 'Lisboa', continent: 'Europa', hint: 'País dos navegadores' },
+  { name: 'Espanha', flag: '🇪🇸', capital: 'Madri', continent: 'Europa', hint: 'País do flamenco' },
+  { name: 'Reino Unido', flag: '🇬🇧', capital: 'Londres', continent: 'Europa', hint: 'País do Big Ben' },
+  { name: 'África do Sul', flag: '🇿🇦', capital: 'Pretória', continent: 'África', hint: 'País de Mandela' },
+  { name: 'Colômbia', flag: '🇨🇴', capital: 'Bogotá', continent: 'América do Sul', hint: 'País do café' },
+  { name: 'Peru', flag: '🇵🇪', capital: 'Lima', continent: 'América do Sul', hint: 'Terra de Machu Picchu' },
+  { name: 'Grécia', flag: '🇬🇷', capital: 'Atenas', continent: 'Europa', hint: 'Berço da democracia' },
+  { name: 'Turquia', flag: '🇹🇷', capital: 'Ancara', continent: 'Europa/Ásia', hint: 'País entre dois continentes' },
+  { name: 'Tailândia', flag: '🇹🇭', capital: 'Bangkok', continent: 'Ásia', hint: 'País dos templos dourados' },
+  { name: 'Chile', flag: '🇨🇱', capital: 'Santiago', continent: 'América do Sul', hint: 'País longo e estreito' }
+];
+
+// ==================== DADOS - BANDEIRAS (MAPA) ====================
+const MAP_COUNTRIES = [
+  // Coordenadas aproximadas no SVG 1000x500
+  { id: 'br', name: 'Brasil', flag: '🇧🇷', x: 320, y: 320, path: 'M 280 280 L 360 280 L 370 340 L 320 360 L 270 330 Z' },
+  { id: 'us', name: 'EUA', flag: '🇺🇸', x: 200, y: 180, path: 'M 150 150 L 260 150 L 270 200 L 160 210 Z' },
+  { id: 'ca', name: 'Canadá', flag: '🇨🇦', x: 200, y: 110, path: 'M 140 80 L 280 80 L 280 140 L 140 140 Z' },
+  { id: 'fr', name: 'França', flag: '🇫🇷', x: 500, y: 170, path: 'M 480 150 L 530 150 L 530 190 L 480 190 Z' },
+  { id: 'de', name: 'Alemanha', flag: '🇩🇪', x: 530, y: 140, path: 'M 510 120 L 560 120 L 560 160 L 510 160 Z' },
+  { id: 'gb', name: 'Reino Unido', flag: '🇬🇧', x: 470, y: 130, path: 'M 460 110 L 490 110 L 490 150 L 460 150 Z' },
+  { id: 'es', name: 'Espanha', flag: '🇪🇸', x: 470, y: 200, path: 'M 450 190 L 500 190 L 500 220 L 450 220 Z' },
+  { id: 'it', name: 'Itália', flag: '🇮🇹', x: 540, y: 200, path: 'M 530 180 L 560 180 L 555 230 L 535 225 Z' },
+  { id: 'ru', name: 'Rússia', flag: '🇷🇺', x: 700, y: 120, path: 'M 570 80 L 850 80 L 850 170 L 570 170 Z' },
+  { id: 'cn', name: 'China', flag: '🇨🇳', x: 780, y: 210, path: 'M 720 180 L 840 180 L 840 250 L 720 250 Z' },
+  { id: 'jp', name: 'Japão', flag: '🇯🇵', x: 870, y: 210, path: 'M 860 190 L 885 190 L 885 230 L 860 230 Z' },
+  { id: 'in', name: 'Índia', flag: '🇮🇳', x: 700, y: 260, path: 'M 670 230 L 730 230 L 720 290 L 680 290 Z' },
+  { id: 'eg', name: 'Egito', flag: '🇪🇬', x: 570, y: 240, path: 'M 555 225 L 590 225 L 590 260 L 555 260 Z' },
+  { id: 'za', name: 'África do Sul', flag: '🇿🇦', x: 570, y: 380, path: 'M 550 360 L 600 360 L 600 410 L 550 410 Z' },
+  { id: 'au', name: 'Austrália', flag: '🇦🇺', x: 850, y: 370, path: 'M 800 340 L 900 340 L 900 400 L 800 400 Z' },
+  { id: 'ar', name: 'Argentina', flag: '🇦🇷', x: 300, y: 400, path: 'M 280 370 L 320 370 L 320 440 L 290 440 Z' },
+  { id: 'mx', name: 'México', flag: '🇲🇽', x: 180, y: 240, path: 'M 150 220 L 220 220 L 220 260 L 150 260 Z' },
+  { id: 'pe', name: 'Peru', flag: '🇵🇪', x: 260, y: 310, path: 'M 240 290 L 280 290 L 280 330 L 240 330 Z' }
+];
+
+// ==================== DADOS - SISTEMA SOLAR ====================
+const PLANETS = [
+  { name: 'Mercúrio', emoji: '☿️', color: '#9ca3af', info: 'O menor e mais próximo do Sol', distance: 80 },
+  { name: 'Vênus', emoji: '♀️', color: '#fbbf24', info: 'O planeta mais quente', distance: 115 },
+  { name: 'Terra', emoji: '🌍', color: '#3b82f6', info: 'Nosso lar! Único com vida conhecida', distance: 150 },
+  { name: 'Marte', emoji: '♂️', color: '#ef4444', info: 'O planeta vermelho', distance: 185 },
+  { name: 'Júpiter', emoji: '♃', color: '#d97706', info: 'O maior planeta do sistema', distance: 230 },
+  { name: 'Saturno', emoji: '🪐', color: '#f59e0b', info: 'Famoso por seus anéis', distance: 275 },
+  { name: 'Urano', emoji: '⛢', color: '#06b6d4', info: 'Gira de lado!', distance: 315 },
+  { name: 'Netuno', emoji: '♆', color: '#1d4ed8', info: 'O mais distante do Sol', distance: 355 }
+];
+
+// ==================== INICIALIZAÇÃO ====================
+function createStars() {
+  const bg = document.getElementById('bgAnimation');
+  for (let i = 0; i < 100; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    const size = Math.random() * 3 + 1;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.animationDelay = Math.random() * 3 + 's';
+    bg.appendChild(star);
+  }
+  
+  // Planetas de fundo
+  const planetColors = ['#fbbf24', '#3b82f6', '#ef4444', '#10b981'];
+  for (let i = 0; i < 4; i++) {
+    const planet = document.createElement('div');
+    planet.className = 'planet-bg';
+    planet.style.width = (30 + Math.random() * 40) + 'px';
+    planet.style.height = planet.style.width;
+    planet.style.background = `radial-gradient(circle, ${planetColors[i]}, transparent)`;
+    planet.style.top = (Math.random() * 80 + 10) + '%';
+    planet.style.left = (Math.random() * 80 + 10) + '%';
+    planet.style.animationDelay = (i * 5) + 's';
+    bg.appendChild(planet);
+  }
+}
+
+// ==================== CONTROLE DE TELAS ====================
+function startGame(mode) {
+  gameState.mode = mode;
+  gameState.score = 0;
+  gameState.lives = 3;
+  gameState.level = 1;
+  gameState.correctAnswers = 0;
+  gameState.totalAnswers = 0;
+  
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('gameArea').style.display = 'block';
+  
+  updateHUD();
+  
+  if (mode === 'capitals') initCapitalsGame();
+  else if (mode === 'flags') initFlagsGame();
+  else if (mode === 'solar') initSolarGame();
+}
+
+function restartGame() {
+  startGame(gameState.mode);
+}
+
+function backToMenu() {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('gameArea').innerHTML = '';
+  document.getElementById('menuScreen').classList.remove('hidden');
+}
+
+function updateHUD() {
+  document.getElementById('scoreValue').textContent = gameState.score;
+  document.getElementById('levelValue').textContent = 'Nível ' + gameState.level;
+  
+  const heartsContainer = document.getElementById('heartsContainer');
+  heartsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'heart' + (i >= gameState.lives ? ' lost' : '');
+    heart.textContent = '❤️';
+    heartsContainer.appendChild(heart);
+  }
+}
+
+function showFeedback(text, success) {
+  const feedback = document.getElementById('feedback');
+  feedback.textContent = text;
+  feedback.className = 'feedback ' + (success ? 'feedback-success' : 'feedback-fail');
+  setTimeout(() => feedback.classList.add('show'), 10);
+  setTimeout(() => feedback.classList.remove('show'), 1200);
+}
+
+function createConfetti() {
+  const colors = ['#3b82f6', '#fbbf24', '#ec4899', '#10b981', '#f97316'];
+  for (let i = 0; i < 40; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random() * 100 + '%';
+    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    document.body.appendChild(confetti);
+    setTimeout(() => confetti.remove(), 4000);
+  }
+}
+
+function handleCorrect() {
+  gameState.score += 100 + (gameState.level * 20);
+  gameState.correctAnswers++;
+  gameState.totalAnswers++;
+  showFeedback('✨ Correto! +' + (100 + gameState.level * 20), true);
+  createConfetti();
+  
+  if (gameState.correctAnswers % 3 === 0 && gameState.level < gameState.maxLevel) {
+    gameState.level++;
+    setTimeout(() => showFeedback('🎉 Nível ' + gameState.level + '!', true), 1300);
+  }
+  
+  updateHUD();
+}
+
+function handleWrong() {
+  gameState.lives--;
+  gameState.totalAnswers++;
+  showFeedback('❌ Ops!', false);
+  updateHUD();
+  
+  if (gameState.lives <= 0) {
+    setTimeout(endGame, 1500);
+  }
+}
+
+function endGame() {
+  const accuracy = gameState.totalAnswers > 0 
+    ? Math.round((gameState.correctAnswers / gameState.totalAnswers) * 100) 
+    : 0;
+  
+  document.getElementById('endIcon').textContent = gameState.lives > 0 ? '🏆' : '💔';
+  document.getElementById('endTitle').textContent = gameState.lives > 0 ? 'Parabéns!' : 'Fim de Jogo';
+  document.getElementById('endMessage').textContent = gameState.lives > 0 
+    ? 'Você é um verdadeiro explorador do mundo!'
+    : 'Não desista! O mundo espera por você!';
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  document.getElementById('finalAccuracy').textContent = accuracy + '%';
+  document.getElementById('finalLevel').textContent = gameState.level;
+  document.getElementById('finalCorrect').textContent = gameState.correctAnswers;
+  
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+  
+  if (gameState.lives > 0) {
+    for (let i = 0; i < 5; i++) {
+      setTimeout(createConfetti, i * 300);
+    }
+  }
+}
+
+// ==================== MODO CAPITAIS ====================
+let capitalsState = {
+  currentCountry: null,
+  usedCountries: []
+};
+
+function initCapitalsGame() {
+  capitalsState.usedCountries = [];
+  loadCapitalsRound();
+}
+
+function loadCapitalsRound() {
+  const available = COUNTRIES.filter(c => !capitalsState.usedCountries.includes(c.name));
+  if (available.length === 0) {
+    capitalsState.usedCountries = [];
+    return loadCapitalsRound();
+  }
+  
+  const country = available[Math.floor(Math.random() * available.length)];
+  capitalsState.currentCountry = country;
+  capitalsState.usedCountries.push(country.name);
+  
+  // Gerar 3 capitais erradas
+  const wrongCapitals = COUNTRIES
+    .filter(c => c.capital !== country.capital)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map(c => c.capital);
+  
+  const options = [country.capital, ...wrongCapitals].sort(() => Math.random() - 0.5);
+  
+  const gameArea = document.getElementById('gameArea');
+  gameArea.innerHTML = `
+    <div class="capitals-game">
+      <div class="country-card">
+        <span class="country-flag">${country.flag}</span>
+        <h2 class="country-name">${country.name}</h2>
+        <p class="country-hint">${country.hint}</p>
+      </div>
+      <div class="options-grid" id="optionsGrid">
+        ${options.map(opt => `<button class="option-btn" data-answer="${opt}">${opt}</button>`).join('')}
+      </div>
+    </div>
+  `;
+  
+  document.querySelectorAll('.option-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleCapitalAnswer(btn));
+  });
+}
+
+function handleCapitalAnswer(btn) {
+  const answer = btn.dataset.answer;
+  const correct = capitalsState.currentCountry.capital;
+  
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  
+  if (answer === correct) {
+    btn.classList.add('correct');
+    handleCorrect();
+    setTimeout(loadCapitalsRound, 1500);
+  } else {
+    btn.classList.add('wrong');
+    // Mostrar a correta
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.dataset.answer === correct) b.classList.add('correct');
+    });
+    handleWrong();
+    setTimeout(loadCapitalsRound, 2000);
+  }
+}
+
+// ==================== MODO BANDEIRAS ===================
+let flagsState = {
+  currentCountries: [],
+  activeCountry: null
+};
+
+function initFlagsGame() {
+  loadFlagsLevel();
+}
+
+function loadFlagsLevel() {
+  // Seleciona países para o nível (4-6 países)
+  const count = Math.min(4 + gameState.level, MAP_COUNTRIES.length);
+  flagsState.currentCountries = [...MAP_COUNTRIES]
+    .sort(() => Math.random() - 0.5)
+    .slice(0, count);
+  flagsState.activeCountry = null;
+  
+  const gameArea = document.getElementById('gameArea');
+  gameArea.innerHTML = `
+    <div class="flags-game">
+      <div class="map-container">
+        <svg class="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" id="worldMap">
+          <!-- Ocean background -->
+          <rect width="1000" height="500" fill="rgba(30, 58, 138, 0.3)" rx="10"/>
+          
+          <!-- Continentes simplificados (decorativos) -->
+          <path d="M 100 100 Q 200 80 300 120 L 320 200 L 280 280 L 180 260 L 100 200 Z" 
+                fill="rgba(16, 185, 129, 0.15)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1"/>
+          <path d="M 450 100 Q 550 90 650 130 L 680 220 L 600 280 L 480 250 L 440 180 Z" 
+                fill="rgba(16, 185, 129, 0.15)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1"/>
+          <path d="M 700 150 Q 820 140 900 200 L 880 280 L 750 260 L 690 220 Z" 
+                fill="rgba(16, 185, 129, 0.15)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1"/>
+          <path d="M 520 250 Q 600 260 620 340 L 580 420 L 530 400 L 510 320 Z" 
+                fill="rgba(16, 185, 129, 0.15)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1"/>
+          <path d="M 780 320 Q 870 330 900 380 L 870 420 L 800 410 L 770 370 Z" 
+                fill="rgba(16, 185, 129, 0.15)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1"/>
+          
+          <!-- Países do desafio -->
+          <g id="countriesGroup"></g>
+          <g id="flagsGroup"></g>
+        </svg>
+      </div>
+      <div class="flags-panel">
+        <h3>🚩 Bandeiras</h3>
+        <p style="font-size: 0.75rem; color: #c7d2fe; text-align: center; margin-bottom: 0.5rem;">Clique em um país no mapa e depois na bandeira</p>
+        <div id="flagsList"></div>
+      </div>
+    </div>
+  `;
+  
+  renderCountries();
+  renderFlagsList();
+}
+
+function renderCountries() {
+  const group = document.getElementById('countriesGroup');
+  group.innerHTML = '';
+  
+  flagsState.currentCountries.forEach(country => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', country.path);
+    path.setAttribute('class', 'country-region');
+    path.dataset.id = country.id;
+    
+    path.addEventListener('click', () => {
+      if (path.classList.contains('completed')) return;
+      
+      document.querySelectorAll('.country-region').forEach(p => p.classList.remove('active'));
+      path.classList.add('active');
+      flagsState.activeCountry = country;
+      
+      // Destaca bandeiras correspondentes
+      document.querySelectorAll('.flag-item').forEach(f => {
+        f.style.opacity = f.dataset.id === country.id ? '1' : '0.5';
+      });
+    });
+    
+    group.appendChild(path);
+    
+    // Label do país
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', country.x);
+    text.setAttribute('y', country.y + 4);
+    text.setAttribute('class', 'map-label');
+    text.textContent = country.name;
+    group.appendChild(text);
+  });
+}
+
+function renderFlagsList() {
+  const list = document.getElementById('flagsList');
+  list.innerHTML = '';
+  
+  const shuffled = [...flagsState.currentCountries].sort(() => Math.random() - 0.5);
+  
+  shuffled.forEach(country => {
+    const item = document.createElement('div');
+    item.className = 'flag-item';
+    item.dataset.id = country.id;
+    item.innerHTML = `
+      <span class="flag-emoji">${country.flag}</span>
+      <span class="flag-name">${country.name}</span>
+    `;
+    
+    item.addEventListener('click', () => {
+      if (item.classList.contains('placed')) return;
+      if (!flagsState.activeCountry) {
+        showFeedback('👆 Clique em um país primeiro!', false);
+        return;
+      }
+      
+      // Verifica se é o país correto
+      if (flagsState.activeCountry.id === country.id) {
+        // Correto!
+        item.classList.add('placed');
+        document.querySelectorAll('.country-region').forEach(p => p.classList.remove('active'));
+        const region = document.querySelector(`.country-region[data-id="${country.id}"]`);
+        region.classList.remove('active');
+        region.classList.add('completed');
+        
+        // Coloca a bandeira no mapa
+        const flagsGroup = document.getElementById('flagsGroup');
+        const flagText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        flagText.setAttribute('x', country.x);
+        flagText.setAttribute('y', country.y - 15);
+        flagText.setAttribute('class', 'map-placed-flag');
+        flagText.setAttribute('text-anchor', 'middle');
+        flagText.textContent = country.flag;
+        flagsGroup.appendChild(flagText);
+        
+        flagsState.activeCountry = null;
+        document.querySelectorAll('.flag-item').forEach(f => f.style.opacity = '1');
+        
+        handleCorrect();
+        
+        // Verifica se completou o nível
+        const remaining = document.querySelectorAll('.flag-item:not(.placed)').length;
+        if (remaining === 0) {
+          setTimeout(() => {
+            showFeedback('🗺️ Mapa Completo!', true);
+            setTimeout(loadFlagsLevel, 1500);
+          }, 500);
+        }
+      } else {
+        // Errado
+        handleWrong();
+        item.style.animation = 'shake 0.5s';
+        setTimeout(() => item.style.animation = '', 500);
+      }
+    });
+    
+    list.appendChild(item);
+  });
+}
+
+// ==================== MODO SISTEMA SOLAR ===================
+let solarState = {
+  slots: [],
+  filledCount: 0
+};
+
+function initSolarGame() {
+  loadSolarLevel();
+}
+
+function loadSolarLevel() {
+  solarState.filledCount = 0;
+  // Quantos planetas mostrar baseado no nível
+  const planetCount = Math.min(3 + gameState.level, PLANETS.length);
+  solarState.slots = PLANETS.slice(0, planetCount);
+  
+  const gameArea = document.getElementById('gameArea');
+  gameArea.innerHTML = `
+    <div class="solar-game">
+      <div class="solar-info">
+        <div class="mission-title">🚀 Missão: Monte o Sistema Solar</div>
+        <div class="mission-desc">Arraste os planetas para suas órbitas corretas, do mais próximo ao mais distante do Sol!</div>
+      </div>
+      <div class="solar-system" id="solarSystem">
+        <div class="sun">☀️</div>
+        <div id="orbitsContainer"></div>
+        <div id="slotsContainer"></div>
+      </div>
+      <div class="planets-pool" id="planetsPool"></div>
+    </div>
+  `;
+  
+  renderSolarSystem();
+  renderPlanetsPool();
+}
+
+function renderSolarSystem() {
+  const solarSystem = document.getElementById('solarSystem');
+  const orbitsContainer = document.getElementById('orbitsContainer');
+  const slotsContainer = document.getElementById('slotsContainer');
+  
+  orbitsContainer.innerHTML = '';
+  slotsContainer.innerHTML = '';
+  
+  solarState.slots.forEach((planet, idx) => {
+    // Órbita
+    const orbit = document.createElement('div');
+    orbit.className = 'orbit';
+    const size = planet.distance * 2;
+    orbit.style.width = size + 'px';
+    orbit.style.height = size + 'px';
+    orbitsContainer.appendChild(orbit);
+    
+    // Slot do planeta
+    const slot = document.createElement('div');
+    slot.className = 'planet-slot empty';
+    slot.dataset.planetName = planet.name;
+    slot.dataset.idx = idx;
+    
+    // Posiciona o slot na órbita (no topo)
+    slot.style.transform = `translate(-50%, calc(-50% - ${planet.distance}px))`;
+    
+    slot.innerHTML = `
+      <span class="planet-number">${idx + 1}º</span>
+    `;
+    
+    slotsContainer.appendChild(slot);
+  });
+}
+
+function renderPlanetsPool() {
+  const pool = document.getElementById('planetsPool');
+  pool.innerHTML = '';
+  
+  // Embaralha os planetas
+  const shuffled = [...solarState.slots].sort(() => Math.random() - 0.5);
+  
+  shuffled.forEach((planet, idx) => {
+    const card = document.createElement('div');
+    card.className = 'planet-card';
+    card.dataset.planetName = planet.name;
+    card.innerHTML = `
+      <span class="planet-card-icon">${planet.emoji}</span>
+      <span class="planet-card-name">${planet.name}</span>
+    `;
+    
+    setupPlanetDrag(card, planet);
+    pool.appendChild(card);
+  });
+}
+
+function setupPlanetDrag(element, planet) {
+  let isDragging = false;
+  let dragClone = null;
+  
+  const onStart = (e) => {
+    if (element.classList.contains('placed')) return;
+    e.preventDefault();
+    isDragging = true;
+    element.classList.add('dragging');
+    
+    dragClone = element.cloneNode(true);
+    dragClone.style.position = 'fixed';
+    dragClone.style.zIndex = '1000';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.width = element.offsetWidth + 'px';
+    dragClone.style.opacity = '0.9';
+    dragClone.classList.remove('dragging');
+    document.body.appendChild(dragClone);
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    dragClone.style.left = (clientX - 50) + 'px';
+    dragClone.style.top = (clientY - 20) + 'px';
+  };
+  
+  const onMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    if (dragClone) {
+      dragClone.style.left = (clientX - 50) + 'px';
+      dragClone.style.top = (clientY - 20) + 'px';
+    }
+    
+    document.querySelectorAll('.planet-slot').forEach(slot => {
+      const rect = slot.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      if (!slot.classList.contains('filled')) {
+        slot.style.transform = slot.style.transform.replace(' scale(1.2)', '') + (isOver ? ' scale(1.2)' : '');
+      }
+    });
+  };
+  
+  const onEnd = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    element.classList.remove('dragging');
+    
+    if (dragClone) {
+      dragClone.remove();
+      dragClone = null;
+    }
+    
+    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+    
+    document.querySelectorAll('.planet-slot').forEach(slot => {
+      const rect = slot.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      
+      if (isOver && !slot.classList.contains('filled')) {
+        slot.style.transform = slot.style.transform.replace(' scale(1.2)', '');
+        
+        const expectedName = slot.dataset.planetName;
+        const isCorrect = planet.name === expectedName;
+        
+        if (isCorrect) {
+          slot.classList.remove('empty');
+          slot.classList.add('filled');
+          slot.innerHTML = `<span class="planet-emoji">${planet.emoji}</span>`;
+          element.classList.add('placed');
+          solarState.filledCount++;
+          handleCorrect();
+          
+          // Verifica se completou
+          if (solarState.filledCount === solarState.slots.length) {
+            setTimeout(() => {
+              showFeedback('🌌 Sistema Completo!', true);
+              setTimeout(loadSolarLevel, 1500);
+            }, 500);
+          }
+        } else {
+          handleWrong();
+          slot.style.animation = 'shake 0.5s';
+          setTimeout(() => slot.style.animation = '', 500);
+        }
+      }
+    });
+  };
+  
+  element.addEventListener('mousedown', onStart);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onEnd);
+  
+  element.addEventListener('touchstart', onStart, {passive: false});
+  document.addEventListener('touchmove', onMove, {passive: false});
+  document.addEventListener('touchend', onEnd);
+}
+
+// ==================== INICIALIZAÇÃO ====================
+window.addEventListener('load', () => {
+  createStars();
+});
+</script>
+
+</body>
+</html>
+

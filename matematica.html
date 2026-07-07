@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O Grimório dos Números - Aventura Matemática</title>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5.0.0/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.0.0/index.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --primary: #6d28d9;
+    --secondary: #ec4899;
+    --accent: #fbbf24;
+    --success: #10b981;
+    --danger: #ef4444;
+    --dark: #1e1b4b;
+    --light: #f5f3ff;
+  }
+  
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 50%, #831843 100%);
+    min-height: 100vh;
+    color: white;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  
+  .stars {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle 3s infinite;
+  }
+  
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+  
+  .screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+  }
+  
+  .title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 2.5rem;
+    text-align: center;
+    background: linear-gradient(45deg, #fbbf24, #ec4899, #6d28d9);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 30px rgba(236, 72, 153, 0.5);
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.5)); }
+    to { filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.8)); }
+  }
+  
+  .subtitle {
+    font-size: 1.1rem;
+    color: #c4b5fd;
+    margin-bottom: 3rem;
+    text-align: center;
+    max-width: 600px;
+    padding: 0 1rem;
+  }
+  
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 90%;
+    max-width: 400px;
+  }
+  
+  .btn {
+    padding: 1.2rem 2rem;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  
+  .btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    transition: left 0.5s;
+  }
+  
+  .btn:hover::before { left: 100%; }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+  .btn:active { transform: translateY(-1px); }
+  
+  .btn-primary { background: linear-gradient(135deg, #6d28d9, #ec4899); }
+  .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+  .btn-warning { background: linear-gradient(135deg, #f59e0b, #dc2626); }
+  .btn-info { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+  
+  .btn-icon {
+    display: inline-block;
+    margin-right: 0.5rem;
+    font-size: 1.3rem;
+  }
+  
+  .btn-sub {
+    display: block;
+    font-size: 0.75rem;
+    opacity: 0.85;
+    margin-top: 0.3rem;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  
+  .hud {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    background: linear-gradient(180deg, rgba(30,27,75,0.95), transparent);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(109, 40, 217, 0.4);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    backdrop-filter: blur(10px);
+  }
+  
+  .hud-icon { font-size: 1.3rem; }
+  .hud-value { font-weight: 700; font-size: 1rem; }
+  
+  .hearts { display: flex; gap: 0.2rem; }
+  .heart { font-size: 1.3rem; transition: all 0.3s; }
+  .heart.lost { opacity: 0.3; transform: scale(0.8); }
+  
+  .game-screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 1rem 1rem;
+  }
+  
+  .map-container {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    height: 500px;
+    background: radial-gradient(ellipse at center, rgba(109,40,217,0.3), transparent);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  
+  .map-svg {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .path-line {
+    stroke: rgba(196, 181, 253, 0.3);
+    stroke-width: 3;
+    stroke-dasharray: 8 4;
+    fill: none;
+    animation: dash 20s linear infinite;
+  }
+  
+  .path-line.active {
+    stroke: rgba(251, 191, 36, 0.8);
+    stroke-width: 4;
+    filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.8));
+  }
+  
+  @keyframes dash {
+    to { stroke-dashoffset: -100; }
+  }
+  
+  .node {
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  
+  .node:hover .node-circle {
+    transform: scale(1.1);
+  }
+  
+  .node-circle {
+    transition: all 0.3s;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  
+  .node-locked { opacity: 0.4; cursor: not-allowed; }
+  .node-locked:hover .node-circle { transform: none; }
+  
+  .node-current .node-circle {
+    animation: pulse 2s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 10px rgba(251, 191, 36, 1)); }
+    50% { filter: drop-shadow(0 0 20px rgba(251, 191, 36, 1)); }
+  }
+  
+  .node-completed .node-circle {
+    fill: #10b981 !important;
+  }
+  
+  .node-label {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    fill: white;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  
+  .character {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    pointer-events: none;
+    z-index: 15;
+    filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.8));
+  }
+  
+  .character-body {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    animation: float 2s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    padding: 1rem;
+  }
+  
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  
+  .modal {
+    background: linear-gradient(135deg, #4c1d95, #831843);
+    border-radius: 20px;
+    padding: 2rem;
+    max-width: 500px;
+    width: 100%;
+    border: 3px solid rgba(251, 191, 36, 0.5);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    transform: scale(0.8);
+    transition: transform 0.3s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  .modal-overlay.active .modal {
+    transform: scale(1);
+  }
+  
+  .modal-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 1.2rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: #fbbf24;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+  }
+  
+  .challenge-type {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    background: rgba(251, 191, 36, 0.2);
+    border-radius: 15px;
+    font-size: 0.75rem;
+    margin-bottom: 1rem;
+    text-align: center;
+    display: block;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  
+  .timer-bar {
+    width: 100%;
+    height: 10px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+  }
+  
+  .timer-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #fbbf24, #ef4444);
+    transition: width 0.1s linear;
+    border-radius: 5px;
+  }
+  
+  .timer-text {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    color: #10b981;
+    margin-bottom: 1rem;
+    font-family: 'Press Start 2P', monospace;
+    letter-spacing: 2px;
+  }
+  
+  .challenge-question {
+    background: rgba(0,0,0,0.3);
+    padding: 1.5rem;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    border: 2px solid rgba(196, 181, 253, 0.3);
+  }
+  
+  .question-text {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: white;
+    font-family: 'Press Start 2P', monospace;
+    line-height: 1.5;
+  }
+  
+  .question-hint {
+    font-size: 0.9rem;
+    color: #c4b5fd;
+    margin-top: 0.5rem;
+    font-style: italic;
+  }
+  
+  .answer-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 1rem;
+  }
+  
+  .answer-btn {
+    padding: 1rem;
+    background: rgba(109, 40, 217, 0.5);
+    border: 2px solid rgba(196, 181, 253, 0.3);
+    border-radius: 12px;
+    color: white;
+    font-size: 1.3rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Press Start 2P', monospace;
+  }
+  
+  .answer-btn:hover:not(:disabled) {
+    background: rgba(236, 72, 153, 0.5);
+    border-color: #ec4899;
+    transform: scale(1.05);
+  }
+  
+  .answer-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+  .answer-btn.correct { background: #10b981 !important; border-color: #10b981 !important; animation: correctPulse 0.5s; }
+  .answer-btn.wrong { background: #ef4444 !important; border-color: #ef4444 !important; animation: shake 0.5s; }
+  
+  @keyframes correctPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  
+  .input-answer {
+    width: 100%;
+    padding: 1rem;
+    background: rgba(0,0,0,0.3);
+    border: 2px solid rgba(196, 181, 253, 0.3);
+    border-radius: 12px;
+    color: white;
+    font-size: 1.5rem;
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+  
+  .input-answer:focus { border-color: #fbbf24; }
+  
+  .logic-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  .grid-cell {
+    aspect-ratio: 1;
+    background: rgba(109, 40, 217, 0.3);
+    border: 2px solid rgba(196, 181, 253, 0.3);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+  
+  .grid-cell:hover:not(.blocked):not(.visited) {
+    background: rgba(236, 72, 153, 0.3);
+    border-color: #ec4899;
+  }
+  
+  .grid-cell.start { background: #10b981; border-color: #10b981; }
+  .grid-cell.end { background: #fbbf24; border-color: #fbbf24; color: #1e1b4b; }
+  .grid-cell.blocked { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; cursor: not-allowed; }
+  .grid-cell.visited { background: rgba(251, 191, 36, 0.5); border-color: #fbbf24; }
+  .grid-cell.current { background: #ec4899; border-color: #ec4899; animation: pulse 1s infinite; }
+  
+  .logic-rule {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    border-left: 4px solid #fbbf24;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  
+  .logic-rule strong { color: #fbbf24; }
+  
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Press Start 2P', monospace;
+    font-size: 3rem;
+    z-index: 200;
+    pointer-events: none;
+    transition: transform 0.3s;
+  }
+  
+  .feedback.show {
+    transform: translate(-50%, -50%) scale(1);
+    animation: feedbackAnim 1s;
+  }
+  
+  @keyframes feedbackAnim {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
+    50% { transform: translate(-50%, -50%) scale(1.2) rotate(5deg); }
+    100% { transform: translate(-50%, -50%) scale(0) rotate(0); }
+  }
+  
+  .feedback-success { color: #10b981; text-shadow: 0 0 20px #10b981; }
+  .feedback-fail { color: #ef4444; text-shadow: 0 0 20px #ef4444; }
+  
+  .end-screen {
+    text-align: center;
+  }
+  
+  .end-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: bounce 1s infinite;
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  
+  .end-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin: 2rem 0;
+  }
+  
+  .stat-card {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 12px;
+    border: 2px solid rgba(196, 181, 253, 0.3);
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fbbf24;
+    font-family: 'Press Start 2P', monospace;
+  }
+  
+  .stat-label {
+    font-size: 0.8rem;
+    color: #c4b5fd;
+    margin-top: 0.3rem;
+  }
+  
+  @media (max-width: 600px) {
+    .title { font-size: 1.5rem; }
+    .subtitle { font-size: 0.9rem; }
+    .hud { padding: 0.5rem; font-size: 0.8rem; }
+    .hud-item { padding: 0.3rem 0.6rem; }
+    .question-text { font-size: 1.2rem; }
+    .modal { padding: 1.5rem; }
+    .modal-title { font-size: 0.9rem; }
+    .map-container { height: 400px; }
+    .feedback { font-size: 2rem; }
+    .logic-grid { grid-template-columns: repeat(5, 1fr); gap: 0.3rem; }
+    .grid-cell { font-size: 0.7rem; }
+    .timer-text { font-size: 1.5rem; }
+  }
+  
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 150;
+    animation: confettiFall 3s linear forwards;
+  }
+  
+  @keyframes confettiFall {
+    0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- Tela Inicial -->
+<div class="screen" id="menuScreen">
+  <h1 class="title">🧙 O GRIMÓRIO<br>DOS NÚMEROS</h1>
+  <p class="subtitle">Uma aventura mágica onde a matemática é a chave para desbloquear os mistérios do reino encantado!</p>
+  <div class="menu-buttons">
+    <button class="btn btn-primary" onclick="startGame('easy')">
+      <span class="btn-icon">🌱</span> Aprendiz (Fácil)
+      <span class="btn-sub">⏱️ 5 minutos por resposta</span>
+    </button>
+    <button class="btn btn-warning" onclick="startGame('medium')">
+      <span class="btn-icon">⚔️</span> Aventureiro (Médio)
+      <span class="btn-sub">⏱️ 4 minutos por resposta</span>
+    </button>
+    <button class="btn btn-info" onclick="startGame('hard')">
+      <span class="btn-icon">🔮</span> Arquimago (Difícil)
+      <span class="btn-sub">⏱️ 3 minutos por resposta</span>
+    </button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-item">
+    <span class="hud-icon">⭐</span>
+    <span class="hud-value" id="scoreValue">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">🗺️</span>
+    <span class="hud-value" id="progressValue">0/12</span>
+  </div>
+  <div class="hud-item">
+    <div class="hearts" id="heartsContainer"></div>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">🔥</span>
+    <span class="hud-value" id="comboValue">0x</span>
+  </div>
+</div>
+
+<!-- Tela do Jogo -->
+<div class="game-screen" id="gameScreen" style="display:none;">
+  <div class="map-container" id="mapContainer">
+    <svg class="map-svg" id="mapSvg" viewBox="0 0 900 500" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="character" id="character">
+      <div class="character-body">
+        <svg viewBox="0 0 60 60" width="60" height="60">
+          <defs>
+            <radialGradient id="hatGrad">
+              <stop offset="0%" stop-color="#8b5cf6"/>
+              <stop offset="100%" stop-color="#4c1d95"/>
+            </radialGradient>
+          </defs>
+          <path d="M 30 5 L 15 30 L 45 30 Z" fill="url(#hatGrad)" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="30" cy="5" r="3" fill="#fbbf24"/>
+          <circle cx="30" cy="35" r="10" fill="#fde68a"/>
+          <circle cx="27" cy="34" r="1.5" fill="#1e1b4b"/>
+          <circle cx="33" cy="34" r="1.5" fill="#1e1b4b"/>
+          <path d="M 27 38 Q 30 40 33 38" stroke="#1e1b4b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M 20 45 L 15 55 L 45 55 L 40 45 Z" fill="#6d28d9" stroke="#fbbf24" stroke-width="1.5"/>
+          <line x1="48" y1="35" x2="52" y2="55" stroke="#92400e" stroke-width="2"/>
+          <circle cx="48" cy="33" r="3" fill="#fbbf24">
+            <animate attributeName="opacity" values="1;0.5;1" dur="1.5s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Desafio -->
+<div class="modal-overlay" id="challengeModal">
+  <div class="modal">
+    <div class="challenge-type" id="challengeType">TABUADA</div>
+    <h2 class="modal-title" id="modalTitle">Desafio Mágico</h2>
+    <div id="timerContainer">
+      <div class="timer-text" id="timerText">05:00</div>
+      <div class="timer-bar">
+        <div class="timer-fill" id="timerFill" style="width:100%"></div>
+      </div>
+    </div>
+    <div id="challengeContent"></div>
+  </div>
+</div>
+
+<!-- Feedback -->
+<div class="feedback" id="feedback"></div>
+
+<!-- Tela Final -->
+<div class="screen hidden" id="endScreen">
+  <div class="end-screen">
+    <div class="end-icon" id="endIcon">🏆</div>
+    <h2 class="end-title" id="endTitle">Vitória!</h2>
+    <p class="subtitle" id="endMessage">Você completou a aventura!</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">Pontos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalAccuracy">0%</div>
+        <div class="stat-label">Precisão</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalCombo">0x</div>
+        <div class="stat-label">Maior Combo</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalTime">0s</div>
+        <div class="stat-label">Tempo</div>
+      </div>
+    </div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary" onclick="restartGame()">
+        <span class="btn-icon">🔄</span> Jogar Novamente
+      </button>
+      <button class="btn btn-success" onclick="backToMenu()">
+        <span class="btn-icon">🏠</span> Menu Principal
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== CONFIGURAÇÃO ====================
+// ⏰ TEMPOS ATUALIZADOS - Tempo generoso para pensar com calma!
+const GAME_CONFIG = {
+  easy:   { lives: 5, timer: 300, nodeCount: 10, maxMult: 5  }, // 🌱 Aprendiz:    5 minutos (300s)
+  medium: { lives: 3, timer: 240, nodeCount: 12, maxMult: 9  }, // ⚔️ Aventureiro: 4 minutos (240s)
+  hard:   { lives: 2, timer: 180, nodeCount: 14, maxMult: 12 }  // 🔮 Arquimago:   3 minutos (180s)
+};
+
+// ==================== ESTADO DO JOGO ====================
+let gameState = {
+  difficulty: 'easy',
+  score: 0,
+  lives: 3,
+  currentNode: 0,
+  completedNodes: 0,
+  combo: 0,
+  maxCombo: 0,
+  correctAnswers: 0,
+  totalAnswers: 0,
+  startTime: 0,
+  nodes: [],
+  timerInterval: null,
+  currentTime: 0,
+  maxTime: 10
+};
+
+// ==================== INICIALIZAÇÃO ====================
+function createStars() {
+  const starsContainer = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    const size = Math.random() * 3 + 1;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.animationDelay = Math.random() * 3 + 's';
+    starsContainer.appendChild(star);
+  }
+}
+
+function startGame(difficulty) {
+  gameState.difficulty = difficulty;
+  const config = GAME_CONFIG[difficulty];
+  gameState.lives = config.lives;
+  gameState.maxTime = config.timer;
+  gameState.score = 0;
+  gameState.currentNode = 0;
+  gameState.completedNodes = 0;
+  gameState.combo = 0;
+  gameState.maxCombo = 0;
+  gameState.correctAnswers = 0;
+  gameState.totalAnswers = 0;
+  gameState.startTime = Date.now();
+  
+  generateMap(config.nodeCount);
+  
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('gameScreen').style.display = 'flex';
+  document.getElementById('hud').style.display = 'flex';
+  
+  updateHUD();
+  renderMap();
+  moveCharacterToNode(0);
+}
+
+function restartGame() {
+  startGame(gameState.difficulty);
+}
+
+function backToMenu() {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('menuScreen').classList.remove('hidden');
+}
+
+// ==================== GERAÇÃO DO MAPA ====================
+function generateMap(nodeCount) {
+  const nodes = [];
+  const types = ['equation', 'multiplication', 'logic'];
+  
+  const positions = [];
+  const cols = 4;
+  const rows = Math.ceil(nodeCount / cols);
+  
+  for (let i = 0; i < nodeCount; i++) {
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const adjustedCol = row % 2 === 0 ? col : (cols - 1 - col);
+    
+    const x = 100 + (adjustedCol * 200) + (Math.random() * 40 - 20);
+    const y = 50 + (row * (400 / rows)) + (Math.random() * 20 - 10);
+    
+    positions.push({ x, y });
+  }
+  
+  for (let i = 0; i < nodeCount; i++) {
+    const type = i === 0 ? 'start' : (i === nodeCount - 1 ? 'end' : types[Math.floor(Math.random() * types.length)]);
+    nodes.push({
+      id: i,
+      x: positions[i].x,
+      y: positions[i].y,
+      type: type,
+      status: i === 0 ? 'current' : 'locked',
+      connections: []
+    });
+  }
+  
+  for (let i = 0; i < nodeCount - 1; i++) {
+    nodes[i].connections.push(i + 1);
+  }
+  
+  for (let i = 0; i < nodeCount - 2; i++) {
+    if (Math.random() > 0.7 && i + 2 < nodeCount) {
+      nodes[i].connections.push(i + 2);
+    }
+  }
+  
+  gameState.nodes = nodes;
+}
+
+function renderMap() {
+  const svg = document.getElementById('mapSvg');
+  svg.innerHTML = '';
+  
+  gameState.nodes.forEach(node => {
+    node.connections.forEach(connId => {
+      const target = gameState.nodes[connId];
+      const isActive = node.status === 'current' || node.status === 'completed';
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', node.x);
+      line.setAttribute('y1', node.y);
+      line.setAttribute('x2', target.x);
+      line.setAttribute('y2', target.y);
+      line.setAttribute('class', 'path-line' + (isActive ? ' active' : ''));
+      svg.appendChild(line);
+    });
+  });
+  
+  gameState.nodes.forEach(node => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'node node-' + node.status);
+    g.setAttribute('data-id', node.id);
+    
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('cx', node.x);
+    circle.setAttribute('cy', node.y);
+    circle.setAttribute('r', 25);
+    circle.setAttribute('class', 'node-circle');
+    
+    let fill = '#6d28d9';
+    let icon = '?';
+    if (node.type === 'start') { fill = '#10b981'; icon = '🏁'; }
+    else if (node.type === 'end') { fill = '#fbbf24'; icon = '🏆'; }
+    else if (node.type === 'equation') { fill = '#8b5cf6'; icon = '📜'; }
+    else if (node.type === 'multiplication') { fill = '#ec4899'; icon = '⚡'; }
+    else if (node.type === 'logic') { fill = '#3b82f6'; icon = '🧩'; }
+    
+    if (node.status === 'completed') { fill = '#10b981'; icon = '✓'; }
+    if (node.status === 'locked') fill = '#4b5563';
+    
+    circle.setAttribute('fill', fill);
+    circle.setAttribute('stroke', '#fbbf24');
+    circle.setAttribute('stroke-width', '3');
+    
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', node.x);
+    text.setAttribute('y', node.y + 6);
+    text.setAttribute('class', 'node-label');
+    text.textContent = icon;
+    
+    g.appendChild(circle);
+    g.appendChild(text);
+    
+    if (node.status === 'current' || (node.status === 'locked' && isReachable(node.id))) {
+      g.style.cursor = 'pointer';
+      g.addEventListener('click', () => handleNodeClick(node.id));
+    }
+    
+    svg.appendChild(g);
+  });
+}
+
+function isReachable(nodeId) {
+  return gameState.nodes[gameState.currentNode].connections.includes(nodeId);
+}
+
+function handleNodeClick(nodeId) {
+  if (nodeId === gameState.currentNode) return;
+  if (!isReachable(nodeId)) return;
+  
+  const node = gameState.nodes[nodeId];
+  if (node.status === 'completed') return;
+  
+  moveCharacterToNode(nodeId);
+  setTimeout(() => startChallenge(node), 800);
+}
+
+function moveCharacterToNode(nodeId) {
+  const node = gameState.nodes[nodeId];
+  const character = document.getElementById('character');
+  const container = document.getElementById('mapContainer');
+  const svg = document.getElementById('mapSvg');
+  const svgRect = svg.getBoundingClientRect();
+  
+  const scaleX = svgRect.width / 900;
+  const scaleY = svgRect.height / 500;
+  
+  const pixelX = node.x * scaleX - 30;
+  const pixelY = node.y * scaleY - 30;
+  
+  character.style.left = pixelX + 'px';
+  character.style.top = pixelY + 'px';
+}
+
+// ==================== SISTEMA DE DESAFIOS ====================
+function startChallenge(node) {
+  const modal = document.getElementById('challengeModal');
+  const content = document.getElementById('challengeContent');
+  const typeLabel = document.getElementById('challengeType');
+  const title = document.getElementById('modalTitle');
+  
+  let challenge;
+  if (node.type === 'equation') {
+    challenge = generateEquationChallenge();
+    typeLabel.textContent = '📜 EQUAÇÃO MÁGICA';
+    title.textContent = 'Desvende o Selo Antigo';
+  } else if (node.type === 'multiplication') {
+    challenge = generateMultiplicationChallenge();
+    typeLabel.textContent = '⚡ TABUADA RELÂMPAGO';
+    title.textContent = 'Quebre o Código de Energia';
+  } else if (node.type === 'logic') {
+    challenge = generateLogicChallenge();
+    typeLabel.textContent = '🧩 CAMINHO LÓGICO';
+    title.textContent = 'Encontre a Rota Segura';
+  } else if (node.type === 'start') {
+    challenge = generateMultiplicationChallenge();
+    typeLabel.textContent = '⚡ PRIMEIRO PASSO';
+    title.textContent = 'Prove seu Valor';
+  } else {
+    challenge = generateEquationChallenge();
+    typeLabel.textContent = '🏆 DESAFIO FINAL';
+    title.textContent = 'O Último Selo';
+  }
+  
+  content.innerHTML = challenge.html;
+  challenge.setup();
+  
+  modal.classList.add('active');
+  startTimer();
+}
+
+function startTimer() {
+  gameState.currentTime = gameState.maxTime;
+  updateTimerDisplay();
+  
+  if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+  
+  gameState.timerInterval = setInterval(() => {
+    gameState.currentTime -= 1;
+    updateTimerDisplay();
+    
+    if (gameState.currentTime <= 0) {
+      clearInterval(gameState.timerInterval);
+      handleAnswer(false, true);
+    }
+  }, 1000);
+}
+
+// Formata segundos em MM:SS
+function formatTime(totalSeconds) {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  const timerText = document.getElementById('timerText');
+  const timerFill = document.getElementById('timerFill');
+  
+  timerText.textContent = formatTime(Math.max(0, gameState.currentTime));
+  const percent = (gameState.currentTime / gameState.maxTime) * 100;
+  timerFill.style.width = percent + '%';
+  
+  // Ajustar cor baseado na proporção do tempo restante
+  const ratio = gameState.currentTime / gameState.maxTime;
+  if (ratio < 0.15) {
+    timerText.style.color = '#ef4444';
+  } else if (ratio < 0.4) {
+    timerText.style.color = '#fbbf24';
+  } else {
+    timerText.style.color = '#10b981';
+  }
+}
+
+function stopTimer() {
+  if (gameState.timerInterval) {
+    clearInterval(gameState.timerInterval);
+    gameState.timerInterval = null;
+  }
+}
+
+// ==================== DESAFIOS DE EQUAÇÃO ====================
+function generateEquationChallenge() {
+  const diff = gameState.difficulty;
+  let equation, answer;
+  
+  if (diff === 'easy') {
+    const a = Math.floor(Math.random() * 3) + 2;
+    const x = Math.floor(Math.random() * 5) + 1;
+    const b = Math.floor(Math.random() * 10) + 1;
+    const c = a * x + b;
+    equation = `${a}x + ${b} = ${c}`;
+    answer = x;
+  } else if (diff === 'medium') {
+    const a = Math.floor(Math.random() * 5) + 2;
+    const x = Math.floor(Math.random() * 8) + 2;
+    const b = Math.floor(Math.random() * 15) + 1;
+    const c = a * x + b;
+    equation = `${a}x + ${b} = ${c}`;
+    answer = x;
+  } else {
+    const a = Math.floor(Math.random() * 6) + 3;
+    const x = Math.floor(Math.random() * 10) + 2;
+    const b = Math.floor(Math.random() * 20) + 1;
+    const subtract = Math.random() > 0.5;
+    const c = subtract ? a * x - b : a * x + b;
+    equation = subtract ? `${a}x - ${b} = ${c}` : `${a}x + ${b} = ${c}`;
+    answer = x;
+  }
+  
+  const options = new Set([answer]);
+  while (options.size < 4) {
+    const wrong = answer + Math.floor(Math.random() * 7) - 3;
+    if (wrong > 0 && wrong !== answer) options.add(wrong);
+  }
+  const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+  
+  return {
+    html: `
+      <div class="challenge-question">
+        <div class="question-text">${equation}</div>
+        <div class="question-hint">Encontre o valor de x</div>
+      </div>
+      <div class="answer-options">
+        ${shuffled.map(opt => `<button class="answer-btn" data-value="${opt}">${opt}</button>`).join('')}
+      </div>
+    `,
+    setup: () => {
+      document.querySelectorAll('.answer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const value = parseInt(btn.dataset.value);
+          handleAnswer(value === answer, false, btn);
+        });
+      });
+    }
+  };
+}
+
+// ==================== DESAFIOS DE TABUADA ====================
+function generateMultiplicationChallenge() {
+  const maxMult = GAME_CONFIG[gameState.difficulty].maxMult;
+  const a = Math.floor(Math.random() * maxMult) + 2;
+  const b = Math.floor(Math.random() * maxMult) + 2;
+  const answer = a * b;
+  
+  const options = new Set([answer]);
+  while (options.size < 4) {
+    const wrong = answer + (Math.floor(Math.random() * 10) - 5);
+    if (wrong > 0 && wrong !== answer) options.add(wrong);
+  }
+  const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+  
+  return {
+    html: `
+      <div class="challenge-question">
+        <div class="question-text">${a} × ${b} = ?</div>
+        <div class="question-hint">Responda com calma!</div>
+      </div>
+      <div class="answer-options">
+        ${shuffled.map(opt => `<button class="answer-btn" data-value="${opt}">${opt}</button>`).join('')}
+      </div>
+    `,
+    setup: () => {
+      document.querySelectorAll('.answer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const value = parseInt(btn.dataset.value);
+          handleAnswer(value === answer, false, btn);
+        });
+      });
+    }
+  };
+}
+
+// ==================== DESAFIOS LÓGICOS ====================
+function generateLogicChallenge() {
+  const gridSize = 5;
+  const grid = [];
+  
+  const rules = [];
+  const diff = gameState.difficulty;
+  
+  if (diff === 'easy') {
+    rules.push('Você só pode pisar em células com números <strong>PARES</strong>');
+    rules.push('O caminho deve ir da esquerda para a direita');
+  } else if (diff === 'medium') {
+    rules.push('A soma das coordenadas (linha + coluna) deve ser <strong>PAR</strong>');
+    rules.push('Não pode pisar em múltiplos de 3');
+  } else {
+    rules.push('Cada célula deve ter valor <strong>maior</strong> que a anterior');
+    rules.push('Não pode pisar em números primos');
+  }
+  
+  for (let i = 0; i < gridSize; i++) {
+    const row = [];
+    for (let j = 0; j < gridSize; j++) {
+      const num = Math.floor(Math.random() * 20) + 1;
+      row.push(num);
+    }
+    grid.push(row);
+  }
+  
+  let selectedPath = [];
+  
+  return {
+    html: `
+      <div class="logic-rule">
+        <strong>📜 Regras do Caminho:</strong><br>
+        ${rules.map(r => '• ' + r).join('<br>')}
+      </div>
+      <div class="logic-grid" id="logicGrid">
+        ${grid.map((row, i) => 
+          row.map((num, j) => {
+            const isStart = i === 0 && j === 0;
+            const isEnd = i === gridSize - 1 && j === gridSize - 1;
+            let classes = 'grid-cell';
+            if (isStart) classes += ' start';
+            if (isEnd) classes += ' end';
+            return `<div class="${classes}" data-i="${i}" data-j="${j}" data-num="${num}">${num}</div>`;
+          }).join('')
+        ).join('')}
+      </div>
+      <button class="btn btn-success" id="validatePathBtn" style="width:100%;">
+        <span class="btn-icon">✓</span> Validar Caminho
+      </button>
+    `,
+    setup: () => {
+      const cells = document.querySelectorAll('.grid-cell');
+      const startCell = document.querySelector('.grid-cell.start');
+      startCell.classList.add('current');
+      selectedPath = [{i: 0, j: 0}];
+      
+      cells.forEach(cell => {
+        cell.addEventListener('click', () => {
+          const i = parseInt(cell.dataset.i);
+          const j = parseInt(cell.dataset.j);
+          
+          if (cell.classList.contains('start')) return;
+          
+          const last = selectedPath[selectedPath.length - 1];
+          const isAdjacent = Math.abs(last.i - i) <= 1 && Math.abs(last.j - j) <= 1 && !(last.i === i && last.j === j);
+          
+          if (!isAdjacent) {
+            showFeedback('❌', false);
+            return;
+          }
+          
+          const num = parseInt(cell.dataset.num);
+          let valid = true;
+          
+          if (diff === 'easy') {
+            if (num % 2 !== 0) valid = false;
+            if (j < last.j) valid = false;
+          } else if (diff === 'medium') {
+            if ((i + j) % 2 !== 0) valid = false;
+            if (num % 3 === 0) valid = false;
+          } else {
+            const lastNum = parseInt(document.querySelector(`.grid-cell[data-i="${last.i}"][data-j="${last.j}"]`).dataset.num);
+            if (num <= lastNum) valid = false;
+            if (isPrime(num)) valid = false;
+          }
+          
+          if (!valid) {
+            cell.classList.add('blocked');
+            showFeedback('❌', false);
+            setTimeout(() => cell.classList.remove('blocked'), 500);
+            return;
+          }
+          
+          selectedPath.push({i, j});
+          cell.classList.add('visited');
+          
+          document.querySelectorAll('.grid-cell.current').forEach(c => c.classList.remove('current'));
+          cell.classList.add('current');
+          
+          if (i === gridSize - 1 && j === gridSize - 1) {
+            document.getElementById('validatePathBtn').click();
+          }
+        });
+      });
+      
+      document.getElementById('validatePathBtn').addEventListener('click', () => {
+        const last = selectedPath[selectedPath.length - 1];
+        const reachedEnd = last.i === gridSize - 1 && last.j === gridSize - 1;
+        
+        if (reachedEnd && selectedPath.length >= 3) {
+          handleAnswer(true, false);
+        } else {
+          handleAnswer(false, false);
+        }
+      });
+    }
+  };
+}
+
+function isPrime(num) {
+  if (num < 2) return false;
+  for (let i = 2; i <= Math.sqrt(num); i++) {
+    if (num % i === 0) return false;
+  }
+  return true;
+}
+
+// ==================== RESPOSTAS E PROGRESSÃO ====================
+function handleAnswer(correct, timeout, btnElement) {
+  stopTimer();
+  gameState.totalAnswers++;
+  
+  document.querySelectorAll('.answer-btn').forEach(btn => btn.disabled = true);
+  
+  if (btnElement) {
+    btnElement.classList.add(correct ? 'correct' : 'wrong');
+  }
+  
+  if (correct) {
+    gameState.correctAnswers++;
+    gameState.combo++;
+    if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+    
+    // Bônus de tempo ajustado para tempos longos (dividido por 10 para não dar pontos absurdos)
+    const timeBonus = Math.floor(gameState.currentTime);
+    const comboBonus = gameState.combo * 5;
+    const points = 100 + timeBonus + comboBonus;
+    gameState.score += points;
+    
+    showFeedback('✨ CORRETO! +' + points, true);
+    createConfetti();
+    
+    setTimeout(() => {
+      completeCurrentNode();
+      closeChallengeModal();
+    }, 1500);
+  } else {
+    gameState.combo = 0;
+    gameState.lives--;
+    
+    showFeedback(timeout ? '⏰ TEMPO!' : '❌ ERROU!', false);
+    
+    setTimeout(() => {
+      if (gameState.lives <= 0) {
+        closeChallengeModal();
+        endGame(false);
+      } else {
+        closeChallengeModal();
+        updateHUD();
+      }
+    }, 1500);
+  }
+  
+  updateHUD();
+}
+
+function completeCurrentNode() {
+  const currentNode = gameState.nodes[gameState.currentNode];
+  currentNode.status = 'completed';
+  gameState.completedNodes++;
+  
+  const nextNodes = currentNode.connections.filter(id => gameState.nodes[id].status === 'locked');
+  
+  if (nextNodes.length > 0) {
+    const nextId = nextNodes[0];
+    gameState.nodes[nextId].status = 'current';
+    gameState.currentNode = nextId;
+  }
+  
+  renderMap();
+  moveCharacterToNode(gameState.currentNode);
+  updateHUD();
+  
+  const finalNode = gameState.nodes[gameState.nodes.length - 1];
+  if (finalNode.status === 'completed') {
+    setTimeout(() => endGame(true), 500);
+  }
+}
+
+function closeChallengeModal() {
+  document.getElementById('challengeModal').classList.remove('active');
+}
+
+// ==================== HUD E FEEDBACK ====================
+function updateHUD() {
+  document.getElementById('scoreValue').textContent = gameState.score;
+  document.getElementById('progressValue').textContent = gameState.completedNodes + '/' + gameState.nodes.length;
+  document.getElementById('comboValue').textContent = gameState.combo + 'x';
+  
+  const heartsContainer = document.getElementById('heartsContainer');
+  heartsContainer.innerHTML = '';
+  for (let i = 0; i < GAME_CONFIG[gameState.difficulty].lives; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'heart' + (i >= gameState.lives ? ' lost' : '');
+    heart.textContent = '❤️';
+    heartsContainer.appendChild(heart);
+  }
+}
+
+function showFeedback(text, success) {
+  const feedback = document.getElementById('feedback');
+  feedback.textContent = text;
+  feedback.className = 'feedback ' + (success ? 'feedback-success' : 'feedback-fail');
+  
+  setTimeout(() => feedback.classList.add('show'), 10);
+  setTimeout(() => feedback.classList.remove('show'), 1000);
+}
+
+function createConfetti() {
+  const colors = ['#fbbf24', '#ec4899', '#10b981', '#6d28d9', '#3b82f6'];
+  for (let i = 0; i < 30; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random() * 100 + '%';
+    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    document.body.appendChild(confetti);
+    setTimeout(() => confetti.remove(), 4000);
+  }
+}
+
+// ==================== FIM DE JOGO ====================
+function endGame(victory) {
+  stopTimer();
+  
+  const endTime = Math.floor((Date.now() - gameState.startTime) / 1000);
+  const accuracy = gameState.totalAnswers > 0 
+    ? Math.round((gameState.correctAnswers / gameState.totalAnswers) * 100) 
+    : 0;
+  
+  document.getElementById('endIcon').textContent = victory ? '🏆' : '💔';
+  document.getElementById('endTitle').textContent = victory ? 'VITÓRIA!' : 'FIM DE JOGO';
+  document.getElementById('endTitle').style.color = victory ? '#fbbf24' : '#ef4444';
+  document.getElementById('endMessage').textContent = victory 
+    ? 'Você completou o Grimório dos Números e se tornou um Arquimago!'
+    : 'Não desista! A magia está em persistir!';
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  document.getElementById('finalAccuracy').textContent = accuracy + '%';
+  document.getElementById('finalCombo').textContent = gameState.maxCombo + 'x';
+  
+  // Formatar tempo total também em MM:SS se for maior que 60s
+  const finalTimeEl = document.getElementById('finalTime');
+  if (endTime >= 60) {
+    const mins = Math.floor(endTime / 60);
+    const secs = endTime % 60;
+    finalTimeEl.textContent = mins + 'm ' + secs + 's';
+  } else {
+    finalTimeEl.textContent = endTime + 's';
+  }
+  
+  document.getElementById('gameScreen').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+  
+  if (victory) {
+    for (let i = 0; i < 5; i++) {
+      setTimeout(createConfetti, i * 300);
+    }
+  }
+}
+
+// ==================== INICIALIZAÇÃO ====================
+window.addEventListener('load', () => {
+  createStars();
+});
+
+window.addEventListener('resize', () => {
+  if (gameState.nodes.length > 0) {
+    moveCharacterToNode(gameState.currentNode);
+  }
+});
+</script>
+
+</body>
+</html>
+

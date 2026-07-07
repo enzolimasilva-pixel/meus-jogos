@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EcoLab - Laboratório da Natureza</title>
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5.0.0/index.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.0.0/index.css" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  :root {
+    --green-1: #10b981;
+    --green-2: #059669;
+    --green-3: #047857;
+    --blue-1: #3b82f6;
+    --blue-2: #1d4ed8;
+    --yellow: #fbbf24;
+    --orange: #f97316;
+    --red: #ef4444;
+    --pink: #ec4899;
+    --purple: #8b5cf6;
+    --dark: #064e3b;
+    --light: #ecfdf5;
+  }
+  
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%);
+    min-height: 100vh;
+    color: white;
+    overflow-x: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  
+  /* Fundo animado */
+  .bg-animation {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  
+  .leaf {
+    position: absolute;
+    font-size: 2rem;
+    opacity: 0.3;
+    animation: fall linear infinite;
+  }
+  
+  @keyframes fall {
+    0% { transform: translateY(-10vh) rotate(0deg); }
+    100% { transform: translateY(110vh) rotate(360deg); }
+  }
+  
+  /* Telas */
+  .screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    transition: opacity 0.5s, transform 0.5s;
+    padding: 1rem;
+  }
+  
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+  }
+  
+  /* Menu Principal */
+  .logo {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 4rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(45deg, #10b981, #fbbf24, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+    animation: logoFloat 3s ease-in-out infinite;
+  }
+  
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  
+  .logo-icon {
+    font-size: 5rem;
+    display: block;
+    text-align: center;
+    margin-bottom: 1rem;
+    animation: spin 10s linear infinite;
+  }
+  
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  
+  .subtitle {
+    font-size: 1.2rem;
+    color: #a7f3d0;
+    margin-bottom: 2.5rem;
+    text-align: center;
+    max-width: 600px;
+  }
+  
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 1000px;
+  }
+  
+  .mode-card {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 20px;
+    padding: 2rem 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  
+  .mode-card:hover::before { left: 100%; }
+  
+  .mode-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--yellow);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+  }
+  
+  .mode-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    display: block;
+  }
+  
+  .mode-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--yellow);
+  }
+  
+  .mode-desc {
+    font-size: 0.9rem;
+    color: #d1fae5;
+    line-height: 1.5;
+  }
+  
+  .mode-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    background: rgba(251, 191, 36, 0.2);
+    border-radius: 15px;
+    font-size: 0.75rem;
+    margin-top: 1rem;
+    color: var(--yellow);
+    border: 1px solid rgba(251, 191, 36, 0.4);
+  }
+  
+  /* HUD */
+  .hud {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 50;
+    background: linear-gradient(180deg, rgba(6,78,59,0.95), transparent);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .hud-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(16, 185, 129, 0.3);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    backdrop-filter: blur(10px);
+  }
+  
+  .hud-icon { font-size: 1.3rem; }
+  .hud-value { font-weight: 700; font-size: 1rem; }
+  
+  .hearts { display: flex; gap: 0.2rem; }
+  .heart { font-size: 1.3rem; transition: all 0.3s; }
+  .heart.lost { opacity: 0.3; transform: scale(0.7); filter: grayscale(1); }
+  
+  .hud-btn {
+    background: rgba(239, 68, 68, 0.3);
+    border: 2px solid rgba(239, 68, 68, 0.5);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.3s;
+  }
+  
+  .hud-btn:hover { background: rgba(239, 68, 68, 0.6); }
+  
+  /* Tela de Jogo */
+  .game-area {
+    position: fixed;
+    top: 80px;
+    left: 0;
+    width: 100%;
+    height: calc(100% - 80px);
+    z-index: 5;
+    padding: 1rem;
+    overflow: hidden;
+  }
+  
+  /* =================== MODO COLETA SELETIVA =================== */
+  .recycle-game {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: relative;
+  }
+  
+  .trash-zone {
+    flex: 1;
+    position: relative;
+    background: rgba(0,0,0,0.2);
+    border-radius: 20px;
+    border: 2px dashed rgba(255,255,255,0.2);
+    overflow: hidden;
+    min-height: 250px;
+  }
+  
+  .trash-item {
+    position: absolute;
+    font-size: 3rem;
+    cursor: grab;
+    transition: transform 0.2s;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    z-index: 10;
+    touch-action: none;
+  }
+  
+  .trash-item:active { cursor: grabbing; }
+  .trash-item.dragging {
+    transform: scale(1.2);
+    z-index: 100;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));
+  }
+  
+  .trash-item.correct {
+    animation: correctAnim 0.6s forwards;
+  }
+  
+  .trash-item.wrong {
+    animation: wrongAnim 0.6s forwards;
+  }
+  
+  @keyframes correctAnim {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.5) rotate(360deg); }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  
+  @keyframes wrongAnim {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-20px) rotate(-10deg); }
+    75% { transform: translateX(20px) rotate(10deg); }
+  }
+  
+  .bins-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+  
+  .bin {
+    aspect-ratio: 1;
+    border-radius: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid rgba(255,255,255,0.3);
+    transition: all 0.3s;
+    position: relative;
+    min-height: 100px;
+  }
+  
+  .bin.hover {
+    transform: scale(1.08);
+    border-color: white;
+    box-shadow: 0 0 30px currentColor;
+  }
+  
+  .bin-icon { font-size: 2.5rem; }
+  .bin-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-top: 0.3rem;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .bin-paper { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+  .bin-plastic { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+  .bin-organic { background: linear-gradient(135deg, #92400e, #78350f); }
+  .bin-glass { background: linear-gradient(135deg, #10b981, #047857); }
+  .bin-metal { background: linear-gradient(135deg, #fbbf24, #d97706); }
+  
+  /* =================== MODO CORPO HUMANO =================== */
+  .body-game {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 1rem;
+  }
+  
+  .organs-panel {
+    background: rgba(0,0,0,0.2);
+    border-radius: 20px;
+    padding: 1rem;
+    overflow-y: auto;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  
+  .organs-panel h3 {
+    font-family: 'Fredoka', sans-serif;
+    color: var(--yellow);
+    margin-bottom: 1rem;
+    text-align: center;
+    font-size: 1.2rem;
+  }
+  
+  .organ-item {
+    background: rgba(255,255,255,0.1);
+    padding: 0.8rem;
+    border-radius: 12px;
+    margin-bottom: 0.5rem;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    touch-action: none;
+  }
+  
+  .organ-item:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--yellow);
+  }
+  
+  .organ-item.dragging {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+  
+  .organ-item.placed {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  
+  .organ-icon { font-size: 1.8rem; }
+  .organ-name { font-weight: 600; font-size: 0.9rem; }
+  
+  .body-display {
+    background: rgba(0,0,0,0.2);
+    border-radius: 20px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+  
+  .system-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 15px;
+    padding: 1rem;
+    border: 2px dashed rgba(255,255,255,0.2);
+    transition: all 0.3s;
+    min-height: 80px;
+  }
+  
+  .system-card.hover {
+    border-color: var(--yellow);
+    background: rgba(251, 191, 36, 0.1);
+    transform: scale(1.02);
+  }
+  
+  .system-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .system-icon { font-size: 1.8rem; }
+  .system-name {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.1rem;
+    color: var(--yellow);
+  }
+  
+  .system-desc {
+    font-size: 0.75rem;
+    color: #a7f3d0;
+    margin-bottom: 0.5rem;
+    font-style: italic;
+  }
+  
+  .system-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    min-height: 40px;
+  }
+  
+  .placed-organ {
+    background: rgba(16, 185, 129, 0.3);
+    padding: 0.3rem 0.6rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    animation: popIn 0.3s;
+  }
+  
+  @keyframes popIn {
+    0% { transform: scale(0); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  
+  .placed-organ.wrong {
+    background: rgba(239, 68, 68, 0.3);
+    border-color: rgba(239, 68, 68, 0.5);
+    animation: shake 0.5s;
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  
+  /* =================== MODO CADEIA ALIMENTAR =================== */
+  .food-game {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .challenge-info {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 15px;
+    text-align: center;
+    border: 2px solid rgba(251, 191, 36, 0.3);
+  }
+  
+  .biome-name {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1.5rem;
+    color: var(--yellow);
+    margin-bottom: 0.3rem;
+  }
+  
+  .biome-desc {
+    font-size: 0.9rem;
+    color: #a7f3d0;
+  }
+  
+  .chain-slots {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    flex: 1;
+    align-items: center;
+  }
+  
+  .chain-slot {
+    background: rgba(0,0,0,0.3);
+    border: 3px dashed rgba(255,255,255,0.3);
+    border-radius: 20px;
+    padding: 1rem;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: all 0.3s;
+    position: relative;
+  }
+  
+  .chain-slot.hover {
+    border-color: var(--yellow);
+    background: rgba(251, 191, 36, 0.1);
+    transform: scale(1.03);
+  }
+  
+  .chain-slot.filled {
+    border-style: solid;
+    border-color: var(--green-1);
+    background: rgba(16, 185, 129, 0.2);
+  }
+  
+  .slot-label {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 1rem;
+    color: var(--yellow);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+  }
+  
+  .slot-hint {
+    font-size: 0.75rem;
+    color: #a7f3d0;
+    font-style: italic;
+  }
+  
+  .slot-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+  
+  .arrow {
+    position: absolute;
+    right: -1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.5rem;
+    color: var(--yellow);
+    z-index: 2;
+  }
+  
+  .animals-pool {
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+    border-radius: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    border: 2px solid rgba(255,255,255,0.1);
+    min-height: 100px;
+  }
+  
+  .animal-card {
+    background: rgba(255,255,255,0.1);
+    padding: 0.6rem 1rem;
+    border-radius: 12px;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+    touch-action: none;
+  }
+  
+  .animal-card:hover {
+    background: rgba(255,255,255,0.2);
+    border-color: var(--yellow);
+    transform: translateY(-3px);
+  }
+  
+  .animal-card.dragging {
+    opacity: 0.5;
+  }
+  
+  .animal-card.placed {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+  
+  .animal-icon { font-size: 1.8rem; }
+  .animal-name { font-size: 0.85rem; font-weight: 600; }
+  
+  /* Feedback */
+  .feedback {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-family: 'Fredoka', sans-serif;
+    font-size: 3rem;
+    z-index: 200;
+    pointer-events: none;
+    transition: transform 0.3s;
+    text-align: center;
+  }
+  
+  .feedback.show {
+    transform: translate(-50%, -50%) scale(1);
+    animation: feedbackAnim 1.2s;
+  }
+  
+  @keyframes feedbackAnim {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
+    50% { transform: translate(-50%, -50%) scale(1.2) rotate(5deg); }
+    100% { transform: translate(-50%, -50%) scale(0) rotate(0); }
+  }
+  
+  .feedback-success { color: var(--green-1); text-shadow: 0 0 20px var(--green-1); }
+  .feedback-fail { color: var(--red); text-shadow: 0 0 20px var(--red); }
+  
+  /* Tela Final */
+  .end-screen {
+    text-align: center;
+    max-width: 600px;
+    width: 100%;
+  }
+  
+  .end-icon {
+    font-size: 5rem;
+    margin-bottom: 1rem;
+    animation: bounce 1s infinite;
+  }
+  
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-20px); }
+  }
+  
+  .end-title {
+    font-family: 'Fredoka', sans-serif;
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--yellow);
+  }
+  
+  .end-message {
+    font-size: 1rem;
+    color: #a7f3d0;
+    margin-bottom: 2rem;
+  }
+  
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .stat-card {
+    background: rgba(255,255,255,0.1);
+    padding: 1.2rem;
+    border-radius: 15px;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--yellow);
+    font-family: 'Fredoka', sans-serif;
+  }
+  
+  .stat-label {
+    font-size: 0.85rem;
+    color: #a7f3d0;
+    margin-top: 0.3rem;
+  }
+  
+  .btn {
+    padding: 1rem 2rem;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    margin: 0.3rem;
+  }
+  
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+  
+  .btn-primary { background: linear-gradient(135deg, var(--green-1), var(--green-2)); }
+  .btn-warning { background: linear-gradient(135deg, var(--yellow), var(--orange)); }
+  .btn-info { background: linear-gradient(135deg, var(--blue-1), var(--blue-2)); }
+  
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 150;
+    animation: confettiFall 3s linear forwards;
+  }
+  
+  @keyframes confettiFall {
+    0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+  
+  /* Responsivo */
+  @media (max-width: 768px) {
+    .logo { font-size: 2.5rem; }
+    .logo-icon { font-size: 3.5rem; }
+    .subtitle { font-size: 1rem; }
+    .modes-grid { grid-template-columns: 1fr; }
+    .body-game { grid-template-columns: 1fr; }
+    .organs-panel { max-height: 200px; }
+    .chain-slots { grid-template-columns: repeat(2, 1fr); }
+    .arrow { display: none; }
+    .bins-row { grid-template-columns: repeat(5, 1fr); gap: 0.3rem; }
+    .bin { min-height: 80px; }
+    .bin-icon { font-size: 2rem; }
+    .bin-label { font-size: 0.65rem; }
+    .trash-item { font-size: 2.5rem; }
+    .feedback { font-size: 2rem; }
+    .hud { padding: 0.5rem; }
+    .hud-item { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+    .hud-icon { font-size: 1rem; }
+  }
+  
+  @media (max-width: 480px) {
+    .chain-slots { grid-template-columns: 1fr 1fr; }
+    .chain-slot { min-height: 130px; padding: 0.5rem; }
+    .slot-icon { font-size: 2rem; }
+    .slot-label { font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-animation" id="bgAnimation"></div>
+
+<!-- Menu Principal -->
+<div class="screen" id="menuScreen">
+  <div class="logo-icon">🌍</div>
+  <h1 class="logo">EcoLab</h1>
+  <p class="subtitle">Bem-vindo ao Laboratório da Natureza! Explore três aventuras científicas e descubra os segredos do nosso planeta.</p>
+  
+  <div class="modes-grid">
+    <div class="mode-card" onclick="startGame('recycle')">
+      <span class="mode-icon">♻️</span>
+      <h2 class="mode-title">Coleta Seletiva</h2>
+      <p class="mode-desc">Separe corretamente os resíduos nas lixeiras certas e salve o meio ambiente!</p>
+      <span class="mode-badge">🎯 Reciclagem</span>
+    </div>
+    
+    <div class="mode-card" onclick="startGame('body')">
+      <span class="mode-icon">🫀</span>
+      <h2 class="mode-title">Corpo Humano</h2>
+      <p class="mode-desc">Identifique os órgãos e descubra a qual sistema do corpo cada um pertence.</p>
+      <span class="mode-badge">🧬 Anatomia</span>
+    </div>
+    
+    <div class="mode-card" onclick="startGame('food')">
+      <span class="mode-icon">🦁</span>
+      <h2 class="mode-title">Cadeia Alimentar</h2>
+      <p class="mode-desc">Monte cadeias alimentares corretas em diferentes biomas do mundo!</p>
+      <span class="mode-badge">🌿 Ecologia</span>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-item">
+    <span class="hud-icon">⭐</span>
+    <span class="hud-value" id="scoreValue">0</span>
+  </div>
+  <div class="hud-item">
+    <span class="hud-icon">📊</span>
+    <span class="hud-value" id="levelValue">Nível 1</span>
+  </div>
+  <div class="hud-item">
+    <div class="hearts" id="heartsContainer"></div>
+  </div>
+  <button class="hud-btn" onclick="backToMenu()">🏠 Menu</button>
+</div>
+
+<!-- Área do Jogo -->
+<div class="game-area" id="gameArea" style="display:none;"></div>
+
+<!-- Feedback -->
+<div class="feedback" id="feedback"></div>
+
+<!-- Tela Final -->
+<div class="screen hidden" id="endScreen">
+  <div class="end-screen">
+    <div class="end-icon" id="endIcon">🏆</div>
+    <h2 class="end-title" id="endTitle">Parabéns!</h2>
+    <p class="end-message" id="endMessage">Você completou o desafio!</p>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="finalScore">0</div>
+        <div class="stat-label">Pontos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalAccuracy">0%</div>
+        <div class="stat-label">Precisão</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalLevel">1</div>
+        <div class="stat-label">Nível Alcançado</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="finalCorrect">0</div>
+        <div class="stat-label">Acertos</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="restartGame()">🔄 Jogar Novamente</button>
+    <button class="btn btn-warning" onclick="backToMenu()">🏠 Menu Principal</button>
+  </div>
+</div>
+
+<script>
+// ==================== ESTADO DO JOGO ====================
+let gameState = {
+  mode: null,
+  score: 0,
+  lives: 3,
+  level: 1,
+  correctAnswers: 0,
+  totalAnswers: 0,
+  maxLevel: 5
+};
+
+// ==================== DADOS ====================
+const TRASH_DATA = {
+  paper: [
+    {icon: '📰', name: 'Jornal'}, {icon: '📄', name: 'Papel'}, {icon: '📦', name: 'Caixa'},
+    {icon: '📋', name: 'Papelão'}, {icon: '🧾', name: 'Recibo'}, {icon: '📝', name: 'Folha'}
+  ],
+  plastic: [
+    {icon: '🧴', name: 'Garrafa PET'}, {icon: '🥤', name: 'Copo'}, {icon: '🛍️', name: 'Sacola'},
+    {icon: '🧃', name: 'Embalagem'}, {icon: '🥡', name: 'Pote'}, {icon: '🧼', name: 'Frasco'}
+  ],
+  organic: [
+    {icon: '🍌', name: 'Casca de banana'}, {icon: '🍎', name: 'Resto de fruta'},
+    {icon: '🥬', name: 'Folha'}, {icon: '🥚', name: 'Casca de ovo'},
+    {icon: '☕', name: 'Borra de café'}, {icon: '🍞', name: 'Pão velho'}
+  ],
+  glass: [
+    {icon: '🍾', name: 'Garrafa vidro'}, {icon: '🫙', name: 'Pote vidro'},
+    {icon: '🥃', name: 'Copo vidro'}, {icon: '🪞', name: 'Espelho'},
+    {icon: '🏺', name: 'Vaso'}, {icon: '🍷', name: 'Taça'}
+  ],
+  metal: [
+    {icon: '🥫', name: 'Lata'}, {icon: '🔩', name: 'Parafuso'}, {icon: '🔑', name: 'Chave'},
+    {icon: '🪙', name: 'Moeda'}, {icon: '🍴', name: 'Talher'}, {icon: '🔧', name: 'Ferragem'}
+  ]
+};
+
+const BINS_CONFIG = [
+  {type: 'paper', icon: '📄', label: 'Papel', class: 'bin-paper'},
+  {type: 'plastic', icon: '🥤', label: 'Plástico', class: 'bin-plastic'},
+  {type: 'organic', icon: '🍎', label: 'Orgânico', class: 'bin-organic'},
+  {type: 'glass', icon: '🍾', label: 'Vidro', class: 'bin-glass'},
+  {type: 'metal', icon: '🥫', label: 'Metal', class: 'bin-metal'}
+];
+
+const BODY_SYSTEMS = [
+  {
+    id: 'digestive', name: 'Sistema Digestório', icon: '🍽️',
+    desc: 'Responsável pela digestão dos alimentos',
+    organs: [
+      {icon: '🫁', name: 'Esôfago', correct: true},
+      {icon: '🟤', name: 'Estômago', correct: true},
+      {icon: '🌀', name: 'Intestino', correct: true},
+      {icon: '🟡', name: 'Fígado', correct: true}
+    ]
+  },
+  {
+    id: 'respiratory', name: 'Sistema Respiratório', icon: '💨',
+    desc: 'Responsável pela troca de gases',
+    organs: [
+      {icon: '🫁', name: 'Pulmão', correct: true},
+      {icon: '🌬️', name: 'Traqueia', correct: true},
+      {icon: '👃', name: 'Narinas', correct: true}
+    ]
+  },
+  {
+    id: 'circulatory', name: 'Sistema Circulatório', icon: '❤️',
+    desc: 'Responsável pelo transporte de sangue',
+    organs: [
+      {icon: '❤️', name: 'Coração', correct: true},
+      {icon: '🩸', name: 'Veias', correct: true},
+      {icon: '🔴', name: 'Artérias', correct: true}
+    ]
+  },
+  {
+    id: 'nervous', name: 'Sistema Nervoso', icon: '🧠',
+    desc: 'Controla todas as funções do corpo',
+    organs: [
+      {icon: '🧠', name: 'Cérebro', correct: true},
+      {icon: '⚡', name: 'Nervos', correct: true},
+      {icon: '🦴', name: 'Medula', correct: true}
+    ]
+  },
+  {
+    id: 'skeletal', name: 'Sistema Esquelético', icon: '🦴',
+    desc: 'Sustentação e proteção do corpo',
+    organs: [
+      {icon: '🦴', name: 'Ossos', correct: true},
+      {icon: '💀', name: 'Crânio', correct: true},
+      {icon: '🦵', name: 'Fêmur', correct: true}
+    ]
+  }
+];
+
+const WRONG_ORGANS = [
+  {icon: '👁️', name: 'Olho', system: 'nervous'},
+  {icon: '👂', name: 'Ouvido', system: 'nervous'},
+  {icon: '🦷', name: 'Dente', system: 'digestive'},
+  {icon: '💪', name: 'Músculo', system: 'skeletal'},
+  {icon: '👅', name: 'Língua', system: 'digestive'},
+  {icon: '🫀', name: 'Rim', system: 'other'}
+];
+
+const BIOMES = [
+  {
+    name: 'Savana Africana',
+    desc: 'Planície com gramíneas e animais de grande porte',
+    icon: '🌾',
+    chain: [
+      {role: 'Produtor', hint: 'Planta que faz fotossíntese', icon: '🌱', name: 'Capim'},
+      {role: 'Consumidor 1º', hint: 'Herbívoro que come plantas', icon: '🦓', name: 'Zebra'},
+      {role: 'Consumidor 2º', hint: 'Carnívoro que caça', icon: '🦁', name: 'Leão'},
+      {role: 'Decompositor', hint: 'Recicla a matéria orgânica', icon: '🪱', name: 'Minhoca'}
+    ],
+    options: [
+      {icon: '🌱', name: 'Capim', role: 'Produtor'},
+      {icon: '🦓', name: 'Zebra', role: 'Consumidor 1º'},
+      {icon: '🦁', name: 'Leão', role: 'Consumidor 2º'},
+      {icon: '🪱', name: 'Minhoca', role: 'Decompositor'},
+      {icon: '🐊', name: 'Jacaré', role: 'wrong'},
+      {icon: '🌵', name: 'Cacto', role: 'wrong'},
+      {icon: '🐻‍❄️', name: 'Urso Polar', role: 'wrong'}
+    ]
+  },
+  {
+    name: 'Floresta Amazônica',
+    desc: 'Floresta tropical com enorme biodiversidade',
+    icon: '🌳',
+    chain: [
+      {role: 'Produtor', hint: 'Árvore da floresta', icon: '🌳', name: 'Castanheira'},
+      {role: 'Consumidor 1º', hint: 'Come frutas e folhas', icon: '🐒', name: 'Macaco'},
+      {role: 'Consumidor 2º', hint: 'Predador da floresta', icon: '🐆', name: 'Onça'},
+      {role: 'Decompositor', hint: 'Decompõe matéria', icon: '🍄', name: 'Fungo'}
+    ],
+    options: [
+      {icon: '🌳', name: 'Castanheira', role: 'Produtor'},
+      {icon: '🐒', name: 'Macaco', role: 'Consumidor 1º'},
+      {icon: '🐆', name: 'Onça', role: 'Consumidor 2º'},
+      {icon: '🍄', name: 'Fungo', role: 'Decompositor'},
+      {icon: '🐧', name: 'Pinguim', role: 'wrong'},
+      {icon: '🌵', name: 'Cacto', role: 'wrong'},
+      {icon: '🐫', name: 'Camelo', role: 'wrong'}
+    ]
+  },
+  {
+    name: 'Oceano',
+    desc: 'Ambiente aquático com vida marinha diversa',
+    icon: '🌊',
+    chain: [
+      {role: 'Produtor', hint: 'Organismo microscópico marinho', icon: '🦠', name: 'Fitoplâncton'},
+      {role: 'Consumidor 1º', hint: 'Pequeno animal marinho', icon: '🦐', name: 'Camarão'},
+      {role: 'Consumidor 2º', hint: 'Peixe que se alimenta', icon: '🐟', name: 'Peixe'},
+      {role: 'Decompositor', hint: 'Bactérias marinhas', icon: '🦠', name: 'Bactéria'}
+    ],
+    options: [
+      {icon: '🦠', name: 'Fitoplâncton', role: 'Produtor'},
+      {icon: '🦐', name: 'Camarão', role: 'Consumidor 1º'},
+      {icon: '🐟', name: 'Peixe', role: 'Consumidor 2º'},
+      {icon: '🦠', name: 'Bactéria', role: 'Decompositor'},
+      {icon: '🌵', name: 'Cacto', role: 'wrong'},
+      {icon: '🦅', name: 'Águia', role: 'wrong'},
+      {icon: '🐪', name: 'Camelo', role: 'wrong'}
+    ]
+  },
+  {
+    name: 'Deserto',
+    desc: 'Região árida com pouca água e calor intenso',
+    icon: '🏜️',
+    chain: [
+      {role: 'Produtor', hint: 'Planta adaptada ao deserto', icon: '🌵', name: 'Cacto'},
+      {role: 'Consumidor 1º', hint: 'Come plantas do deserto', icon: '🐁', name: 'Rato'},
+      {role: 'Consumidor 2º', hint: 'Réptil predador', icon: '🐍', name: 'Serpente'},
+      {role: 'Decompositor', hint: 'Decompõe no deserto', icon: '🪲', name: 'Escaravelho'}
+    ],
+    options: [
+      {icon: '🌵', name: 'Cacto', role: 'Produtor'},
+      {icon: '🐁', name: 'Rato', role: 'Consumidor 1º'},
+      {icon: '🐍', name: 'Serpente', role: 'Consumidor 2º'},
+      {icon: '🪲', name: 'Escaravelho', role: 'Decompositor'},
+      {icon: '🐧', name: 'Pinguim', role: 'wrong'},
+      {icon: '🐸', name: 'Sapo', role: 'wrong'},
+      {icon: '🐻‍❄️', name: 'Urso Polar', role: 'wrong'}
+    ]
+  },
+  {
+    name: 'Tundra Ártica',
+    desc: 'Região fria com gelo e neve permanente',
+    icon: '❄️',
+    chain: [
+      {role: 'Produtor', hint: 'Vegetação rasteira fria', icon: '🌿', name: 'Líquen'},
+      {role: 'Consumidor 1º', hint: 'Herbívoro do ártico', icon: '🐇', name: 'Lebre'},
+      {role: 'Consumidor 2º', hint: 'Predador branco', icon: '🦊', name: 'Raposa'},
+      {role: 'Decompositor', hint: 'Decompõe no frio', icon: '🪱', name: 'Nematódeo'}
+    ],
+    options: [
+      {icon: '🌿', name: 'Líquen', role: 'Produtor'},
+      {icon: '🐇', name: 'Lebre', role: 'Consumidor 1º'},
+      {icon: '🦊', name: 'Raposa', role: 'Consumidor 2º'},
+      {icon: '🪱', name: 'Nematódeo', role: 'Decompositor'},
+      {icon: '🐪', name: 'Camelo', role: 'wrong'},
+      {icon: '🦁', name: 'Leão', role: 'wrong'},
+      {icon: '🌵', name: 'Cacto', role: 'wrong'}
+    ]
+  }
+];
+
+// ==================== INICIALIZAÇÃO ====================
+function createLeaves() {
+  const bg = document.getElementById('bgAnimation');
+  const leaves = ['🍃', '🌿', '🍀', '🌱', '🌾'];
+  for (let i = 0; i < 20; i++) {
+    const leaf = document.createElement('div');
+    leaf.className = 'leaf';
+    leaf.textContent = leaves[Math.floor(Math.random() * leaves.length)];
+    leaf.style.left = Math.random() * 100 + '%';
+    leaf.style.animationDuration = (Math.random() * 10 + 10) + 's';
+    leaf.style.animationDelay = Math.random() * 10 + 's';
+    leaf.style.fontSize = (Math.random() * 1.5 + 1) + 'rem';
+    bg.appendChild(leaf);
+  }
+}
+
+// ==================== CONTROLE DE TELAS ====================
+function startGame(mode) {
+  gameState.mode = mode;
+  gameState.score = 0;
+  gameState.lives = 3;
+  gameState.level = 1;
+  gameState.correctAnswers = 0;
+  gameState.totalAnswers = 0;
+  
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('gameArea').style.display = 'block';
+  
+  updateHUD();
+  
+  if (mode === 'recycle') initRecycleGame();
+  else if (mode === 'body') initBodyGame();
+  else if (mode === 'food') initFoodGame();
+}
+
+function restartGame() {
+  startGame(gameState.mode);
+}
+
+function backToMenu() {
+  document.getElementById('endScreen').classList.add('hidden');
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('gameArea').innerHTML = '';
+  document.getElementById('menuScreen').classList.remove('hidden');
+}
+
+function updateHUD() {
+  document.getElementById('scoreValue').textContent = gameState.score;
+  document.getElementById('levelValue').textContent = 'Nível ' + gameState.level;
+  
+  const heartsContainer = document.getElementById('heartsContainer');
+  heartsContainer.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const heart = document.createElement('span');
+    heart.className = 'heart' + (i >= gameState.lives ? ' lost' : '');
+    heart.textContent = '❤️';
+    heartsContainer.appendChild(heart);
+  }
+}
+
+function showFeedback(text, success) {
+  const feedback = document.getElementById('feedback');
+  feedback.textContent = text;
+  feedback.className = 'feedback ' + (success ? 'feedback-success' : 'feedback-fail');
+  setTimeout(() => feedback.classList.add('show'), 10);
+  setTimeout(() => feedback.classList.remove('show'), 1200);
+}
+
+function createConfetti() {
+  const colors = ['#10b981', '#fbbf24', '#3b82f6', '#ec4899', '#f97316'];
+  for (let i = 0; i < 40; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random() * 100 + '%';
+    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDelay = Math.random() * 0.5 + 's';
+    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    document.body.appendChild(confetti);
+    setTimeout(() => confetti.remove(), 4000);
+  }
+}
+
+function handleCorrect() {
+  gameState.score += 100 + (gameState.level * 20);
+  gameState.correctAnswers++;
+  gameState.totalAnswers++;
+  showFeedback('✨ Correto! +' + (100 + gameState.level * 20), true);
+  createConfetti();
+  
+  if (gameState.correctAnswers % 3 === 0 && gameState.level < gameState.maxLevel) {
+    gameState.level++;
+    setTimeout(() => showFeedback('🎉 Nível ' + gameState.level + '!', true), 1300);
+  }
+  
+  updateHUD();
+}
+
+function handleWrong() {
+  gameState.lives--;
+  gameState.totalAnswers++;
+  showFeedback('❌ Ops!', false);
+  updateHUD();
+  
+  if (gameState.lives <= 0) {
+    setTimeout(endGame, 1500);
+  }
+}
+
+function endGame() {
+  const accuracy = gameState.totalAnswers > 0 
+    ? Math.round((gameState.correctAnswers / gameState.totalAnswers) * 100) 
+    : 0;
+  
+  document.getElementById('endIcon').textContent = gameState.lives > 0 ? '🏆' : '💔';
+  document.getElementById('endTitle').textContent = gameState.lives > 0 ? 'Parabéns!' : 'Fim de Jogo';
+  document.getElementById('endMessage').textContent = gameState.lives > 0 
+    ? 'Você completou o desafio com maestria!'
+    : 'Não desista! Tente novamente!';
+  
+  document.getElementById('finalScore').textContent = gameState.score;
+  document.getElementById('finalAccuracy').textContent = accuracy + '%';
+  document.getElementById('finalLevel').textContent = gameState.level;
+  document.getElementById('finalCorrect').textContent = gameState.correctAnswers;
+  
+  document.getElementById('gameArea').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('endScreen').classList.remove('hidden');
+  
+  if (gameState.lives > 0) {
+    for (let i = 0; i < 5; i++) {
+      setTimeout(createConfetti, i * 300);
+    }
+  }
+}
+
+// ==================== MODO COLETA SELETIVA ====================
+let recycleState = {
+  currentTrash: null,
+  trashQueue: [],
+  spawnInterval: null
+};
+
+function initRecycleGame() {
+  const gameArea = document.getElementById('gameArea');
+  gameArea.innerHTML = `
+    <div class="recycle-game">
+      <div class="trash-zone" id="trashZone"></div>
+      <div class="bins-row" id="binsRow"></div>
+    </div>
+  `;
+  
+  const binsRow = document.getElementById('binsRow');
+  BINS_CONFIG.forEach(bin => {
+    const binEl = document.createElement('div');
+    binEl.className = 'bin ' + bin.class;
+    binEl.dataset.type = bin.type;
+    binEl.innerHTML = `
+      <div class="bin-icon">${bin.icon}</div>
+      <div class="bin-label">${bin.label}</div>
+    `;
+    binsRow.appendChild(binEl);
+  });
+  
+  recycleState.trashQueue = [];
+  spawnTrash();
+  recycleState.spawnInterval = setInterval(() => {
+    const zone = document.getElementById('trashZone');
+    if (zone && zone.children.length < 3) {
+      spawnTrash();
+    }
+  }, 3000);
+}
+
+function spawnTrash() {
+  const zone = document.getElementById('trashZone');
+  if (!zone) return;
+  
+  const types = Object.keys(TRASH_DATA);
+  const type = types[Math.floor(Math.random() * types.length)];
+  const items = TRASH_DATA[type];
+  const item = items[Math.floor(Math.random() * items.length)];
+  
+  const trashEl = document.createElement('div');
+  trashEl.className = 'trash-item';
+  trashEl.textContent = item.icon;
+  trashEl.dataset.type = type;
+  trashEl.dataset.name = item.name;
+  trashEl.title = item.name;
+  
+  const zoneRect = zone.getBoundingClientRect();
+  const maxX = zoneRect.width - 80;
+  const maxY = zoneRect.height - 80;
+  trashEl.style.left = Math.max(10, Math.random() * maxX) + 'px';
+  trashEl.style.top = Math.max(10, Math.random() * maxY) + 'px';
+  
+  setupDrag(trashEl, zone);
+  zone.appendChild(trashEl);
+}
+
+function setupDrag(element, container) {
+  let offsetX = 0, offsetY = 0;
+  let isDragging = false;
+  let startX = 0, startY = 0;
+  
+  const onStart = (e) => {
+    e.preventDefault();
+    isDragging = true;
+    element.classList.add('dragging');
+    
+    const rect = element.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    offsetX = clientX - rect.left;
+    offsetY = clientY - rect.top;
+    startX = parseFloat(element.style.left) || 0;
+    startY = parseFloat(element.style.top) || 0;
+  };
+  
+  const onMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    const containerRect = container.getBoundingClientRect();
+    let newX = clientX - containerRect.left - offsetX;
+    let newY = clientY - containerRect.top - offsetY;
+    
+    newX = Math.max(0, Math.min(containerRect.width - element.offsetWidth, newX));
+    newY = Math.max(0, Math.min(containerRect.height - element.offsetHeight, newY));
+    
+    element.style.left = newX + 'px';
+    element.style.top = newY + 'px';
+    
+    // Highlight bins
+    document.querySelectorAll('.bin').forEach(bin => {
+      const binRect = bin.getBoundingClientRect();
+      const isOver = clientX >= binRect.left && clientX <= binRect.right &&
+                     clientY >= binRect.top && clientY <= binRect.bottom;
+      bin.classList.toggle('hover', isOver);
+    });
+  };
+  
+  const onEnd = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    element.classList.remove('dragging');
+    
+    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+    
+    let dropped = false;
+    document.querySelectorAll('.bin').forEach(bin => {
+      const binRect = bin.getBoundingClientRect();
+      const isOver = clientX >= binRect.left && clientX <= binRect.right &&
+                     clientY >= binRect.top && clientY <= binRect.bottom;
+      bin.classList.remove('hover');
+      
+      if (isOver) {
+        dropped = true;
+        const binType = bin.dataset.type;
+        const itemType = element.dataset.type;
+        
+        if (binType === itemType) {
+          element.classList.add('correct');
+          handleCorrect();
+          setTimeout(() => element.remove(), 600);
+        } else {
+          element.classList.add('wrong');
+          handleWrong();
+          setTimeout(() => {
+            element.classList.remove('wrong');
+            element.style.left = startX + 'px';
+            element.style.top = startY + 'px';
+          }, 600);
+        }
+      }
+    });
+  };
+  
+  element.addEventListener('mousedown', onStart);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onEnd);
+  
+  element.addEventListener('touchstart', onStart, {passive: false});
+  document.addEventListener('touchmove', onMove, {passive: false});
+  document.addEventListener('touchend', onEnd);
+}
+
+// ==================== MODO CORPO HUMANO ====================
+let bodyState = {
+  currentOrgans: [],
+  placedOrgans: {}
+};
+
+function initBodyGame() {
+  const gameArea = document.getElementById('gameArea');
+  gameArea.innerHTML = `
+    <div class="body-game">
+      <div class="organs-panel">
+        <h3>🧬 Órgãos</h3>
+        <div id="organsList"></div>
+      </div>
+      <div class="body-display">
+        <h3 style="font-family: 'Fredoka', sans-serif; color: var(--yellow); text-align: center; margin-bottom: 0.5rem;">🫀 Sistemas do Corpo</h3>
+        <div id="systemsContainer"></div>
+      </div>
+    </div>
+  `;
+  
+  loadBodyLevel();
+}
+
+function loadBodyLevel() {
+  bodyState.placedOrgans = {};
+  
+  // Seleciona 3 sistemas aleatórios para o nível
+  const shuffledSystems = [...BODY_SYSTEMS].sort(() => Math.random() - 0.5);
+  const selectedSystems = shuffledSystems.slice(0, Math.min(3, 2 + Math.floor(gameState.level / 2)));
+  
+  // Monta lista de órgãos incluindo alguns errados
+  const allOrgans = [];
+  selectedSystems.forEach(sys => {
+    sys.organs.forEach(organ => {
+      allOrgans.push({...organ, correctSystem: sys.id});
+    });
+  });
+  
+  // Adiciona alguns órgãos errados
+  const wrongCount = Math.min(gameState.level, 3);
+  const shuffledWrong = [...WRONG_ORGANS].sort(() => Math.random() - 0.5).slice(0, wrongCount);
+  shuffledWrong.forEach(organ => {
+    allOrgans.push({...organ, correctSystem: null});
+  });
+  
+  bodyState.currentOrgans = allOrgans.sort(() => Math.random() - 0.5);
+  
+  const organsList = document.getElementById('organsList');
+  organsList.innerHTML = '';
+  bodyState.currentOrgans.forEach((organ, idx) => {
+    const organEl = document.createElement('div');
+    organEl.className = 'organ-item';
+    organEl.dataset.idx = idx;
+    organEl.innerHTML = `
+      <span class="organ-icon">${organ.icon}</span>
+      <span class="organ-name">${organ.name}</span>
+    `;
+    setupOrganDrag(organEl, organ, idx);
+    organsList.appendChild(organEl);
+  });
+  
+  const systemsContainer = document.getElementById('systemsContainer');
+  systemsContainer.innerHTML = '';
+  selectedSystems.forEach(sys => {
+    const sysEl = document.createElement('div');
+    sysEl.className = 'system-card';
+    sysEl.dataset.systemId = sys.id;
+    sysEl.innerHTML = `
+      <div class="system-header">
+        <span class="system-icon">${sys.icon}</span>
+        <span class="system-name">${sys.name}</span>
+      </div>
+      <div class="system-desc">${sys.desc}</div>
+      <div class="system-slots" data-system-id="${sys.id}"></div>
+    `;
+    systemsContainer.appendChild(sysEl);
+  });
+}
+
+function setupOrganDrag(element, organ, idx) {
+  let isDragging = false;
+  let dragClone = null;
+  
+  const onStart = (e) => {
+    if (element.classList.contains('placed')) return;
+    e.preventDefault();
+    isDragging = true;
+    element.classList.add('dragging');
+    
+    dragClone = element.cloneNode(true);
+    dragClone.style.position = 'fixed';
+    dragClone.style.zIndex = '1000';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.width = element.offsetWidth + 'px';
+    dragClone.style.opacity = '0.9';
+    dragClone.classList.remove('dragging');
+    document.body.appendChild(dragClone);
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    dragClone.style.left = (clientX - 50) + 'px';
+    dragClone.style.top = (clientY - 20) + 'px';
+  };
+  
+  const onMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    if (dragClone) {
+      dragClone.style.left = (clientX - 50) + 'px';
+      dragClone.style.top = (clientY - 20) + 'px';
+    }
+    
+    document.querySelectorAll('.system-card').forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      card.classList.toggle('hover', isOver);
+    });
+  };
+  
+  const onEnd = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    element.classList.remove('dragging');
+    
+    if (dragClone) {
+      dragClone.remove();
+      dragClone = null;
+    }
+    
+    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+    
+    let dropped = false;
+    document.querySelectorAll('.system-card').forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      card.classList.remove('hover');
+      
+      if (isOver) {
+        dropped = true;
+        const systemId = card.dataset.systemId;
+        const slots = card.querySelector('.system-slots');
+        
+        const isCorrect = organ.correctSystem === systemId;
+        
+        const placedEl = document.createElement('div');
+        placedEl.className = 'placed-organ' + (isCorrect ? '' : ' wrong');
+        placedEl.innerHTML = `<span>${organ.icon}</span><span>${organ.name}</span>`;
+        slots.appendChild(placedEl);
+        
+        if (isCorrect) {
+          handleCorrect();
+          element.classList.add('placed');
+          
+          // Verifica se completou o nível
+          checkBodyLevelComplete();
+        } else {
+          handleWrong();
+          setTimeout(() => placedEl.remove(), 1500);
+        }
+      }
+    });
+  };
+  
+  element.addEventListener('mousedown', onStart);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onEnd);
+  
+  element.addEventListener('touchstart', onStart, {passive: false});
+  document.addEventListener('touchmove', onMove, {passive: false});
+  document.addEventListener('touchend', onEnd);
+}
+
+function checkBodyLevelComplete() {
+  const organs = document.querySelectorAll('.organ-item:not(.placed)');
+  const remaining = Array.from(organs).filter(o => {
+    const idx = parseInt(o.dataset.idx);
+    return bodyState.currentOrgans[idx].correctSystem !== null;
+  });
+  
+  if (remaining.length === 0) {
+    setTimeout(() => {
+      showFeedback('🎉 Sistemas Completos!', true);
+      setTimeout(loadBodyLevel, 1500);
+    }, 500);
+  }
+}
+
+// ==================== MODO CADEIA ALIMENTAR ====================
+let foodState = {
+  currentBiome: null,
+  filledSlots: 0
+};
+
+function initFoodGame() {
+  loadFoodLevel();
+}
+
+function loadFoodLevel() {
+  const biomeIdx = (gameState.level - 1) % BIOMES.length;
+  foodState.currentBiome = BIOMES[biomeIdx];
+  foodState.filledSlots = 0;
+  
+  const gameArea = document.getElementById('gameArea');
+  const biome = foodState.currentBiome;
+  
+  // Embaralha as opções
+  const shuffledOptions = [...biome.options].sort(() => Math.random() - 0.5);
+  
+  gameArea.innerHTML = `
+    <div class="food-game">
+      <div class="challenge-info">
+        <div class="biome-name">${biome.icon} ${biome.name}</div>
+        <div class="biome-desc">${biome.desc}</div>
+      </div>
+      <div class="chain-slots" id="chainSlots"></div>
+      <div class="animals-pool" id="animalsPool"></div>
+    </div>
+  `;
+  
+  const chainSlots = document.getElementById('chainSlots');
+  biome.chain.forEach((slot, idx) => {
+    const slotEl = document.createElement('div');
+    slotEl.className = 'chain-slot';
+    slotEl.dataset.role = slot.role;
+    slotEl.dataset.idx = idx;
+    slotEl.innerHTML = `
+      <div class="slot-label">${slot.role}</div>
+      <div class="slot-icon">❓</div>
+      <div class="slot-hint">${slot.hint}</div>
+      ${idx < biome.chain.length - 1 ? '<div class="arrow">➡️</div>' : ''}
+    `;
+    chainSlots.appendChild(slotEl);
+  });
+  
+  const animalsPool = document.getElementById('animalsPool');
+  shuffledOptions.forEach((animal, idx) => {
+    const animalEl = document.createElement('div');
+    animalEl.className = 'animal-card';
+    animalEl.dataset.idx = idx;
+    animalEl.dataset.name = animal.name;
+    animalEl.dataset.role = animal.role;
+    animalEl.innerHTML = `
+      <span class="animal-icon">${animal.icon}</span>
+      <span class="animal-name">${animal.name}</span>
+    `;
+    setupAnimalDrag(animalEl, animal);
+    animalsPool.appendChild(animalEl);
+  });
+}
+
+function setupAnimalDrag(element, animal) {
+  let isDragging = false;
+  let dragClone = null;
+  
+  const onStart = (e) => {
+    if (element.classList.contains('placed')) return;
+    e.preventDefault();
+    isDragging = true;
+    element.classList.add('dragging');
+    
+    dragClone = element.cloneNode(true);
+    dragClone.style.position = 'fixed';
+    dragClone.style.zIndex = '1000';
+    dragClone.style.pointerEvents = 'none';
+    dragClone.style.width = element.offsetWidth + 'px';
+    dragClone.style.opacity = '0.9';
+    dragClone.classList.remove('dragging');
+    document.body.appendChild(dragClone);
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    dragClone.style.left = (clientX - 50) + 'px';
+    dragClone.style.top = (clientY - 20) + 'px';
+  };
+  
+  const onMove = (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    
+    if (dragClone) {
+      dragClone.style.left = (clientX - 50) + 'px';
+      dragClone.style.top = (clientY - 20) + 'px';
+    }
+    
+    document.querySelectorAll('.chain-slot').forEach(slot => {
+      const rect = slot.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      slot.classList.toggle('hover', isOver && !slot.classList.contains('filled'));
+    });
+  };
+  
+  const onEnd = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    element.classList.remove('dragging');
+    
+    if (dragClone) {
+      dragClone.remove();
+      dragClone = null;
+    }
+    
+    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+    
+    let dropped = false;
+    document.querySelectorAll('.chain-slot').forEach(slot => {
+      const rect = slot.getBoundingClientRect();
+      const isOver = clientX >= rect.left && clientX <= rect.right &&
+                     clientY >= rect.top && clientY <= rect.bottom;
+      slot.classList.remove('hover');
+      
+      if (isOver && !slot.classList.contains('filled')) {
+        dropped = true;
+        const expectedRole = slot.dataset.role;
+        const isCorrect = animal.role === expectedRole;
+        
+        if (isCorrect) {
+          slot.classList.add('filled');
+          slot.querySelector('.slot-icon').textContent = animal.icon;
+          slot.querySelector('.slot-hint').textContent = animal.name;
+          slot.querySelector('.slot-hint').style.color = '#fbbf24';
+          slot.querySelector('.slot-hint').style.fontWeight = '700';
+          element.classList.add('placed');
+          foodState.filledSlots++;
+          handleCorrect();
+          
+          // Verifica se completou a cadeia
+          if (foodState.filledSlots === foodState.currentBiome.chain.length) {
+            setTimeout(() => {
+              showFeedback('🌍 Cadeia Completa!', true);
+              setTimeout(() => {
+                if (gameState.lives > 0) loadFoodLevel();
+              }, 1500);
+            }, 500);
+          }
+        } else {
+          handleWrong();
+          slot.style.animation = 'shake 0.5s';
+          setTimeout(() => slot.style.animation = '', 500);
+        }
+      }
+    });
+  };
+  
+  element.addEventListener('mousedown', onStart);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onEnd);
+  
+  element.addEventListener('touchstart', onStart, {passive: false});
+  document.addEventListener('touchmove', onMove, {passive: false});
+  document.addEventListener('touchend', onEnd);
+}
+
+// ==================== INICIALIZAÇÃO ====================
+window.addEventListener('load', () => {
+  createLeaves();
+});
+</script>
+
+</body>
+</html>
+
